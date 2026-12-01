@@ -1,0 +1,33 @@
+[{"stream_name":"stdout","time":17.248897132,"data":"spec 040: cols=809 | img_dims=768 | sin_img train=341 test=114\n"}
+,{"stream_name":"stdout","time":17.318044615,"data":"spec 049: cols=1193 | img_dims=1152 | sin_img train=341 test=114\n"}
+,{"stream_name":"stdout","time":31.651600907,"data":"seed 42 spec 040: media 0.4454\n"}
+,{"stream_name":"stdout","time":44.874550619,"data":"seed 42 spec 049: media 0.4448\n"}
+,{"stream_name":"stdout","time":58.148168352,"data":"seed 1 spec 040: media 0.4444\n"}
+,{"stream_name":"stdout","time":70.908631728,"data":"seed 1 spec 049: media 0.4468\n"}
+,{"stream_name":"stdout","time":83.729129022,"data":"seed 2 spec 040: media 0.4365\n"}
+,{"stream_name":"stdout","time":96.08954474,"data":"seed 2 spec 049: media 0.4401\n"}
+,{"stream_name":"stdout","time":109.224394852,"data":"seed 3 spec 040: media 0.4417\n"}
+,{"stream_name":"stdout","time":122.377637474,"data":"seed 3 spec 049: media 0.4454\n"}
+,{"stream_name":"stdout","time":135.691889469,"data":"seed 4 spec 040: media 0.4407\n"}
+,{"stream_name":"stdout","time":148.790899879,"data":"seed 4 spec 049: media 0.4459\n"}
+,{"stream_name":"stdout","time":148.799305246,"data":"== resultado ==\n"}
+,{"stream_name":"stdout","time":148.799356763,"data":"QWK medio por seed (folds agrupados por RescuerID)\n"}
+,{"stream_name":"stdout","time":148.799364037,"data":"            040     049\n"}
+,{"stream_name":"stdout","time":148.79936888,"data":"seed_42  0.4454  0.4448\n"}
+,{"stream_name":"stdout","time":148.799373368,"data":"seed_1   0.4444  0.4468\n"}
+,{"stream_name":"stdout","time":148.799378376,"data":"seed_2   0.4365  0.4401\n"}
+,{"stream_name":"stdout","time":148.799383186,"data":"seed_3   0.4417  0.4454\n"}
+,{"stream_name":"stdout","time":148.799387891,"data":"seed_4   0.4407  0.4459\n"}
+,{"stream_name":"stdout","time":148.799392493,"data":"promedio 040 0.4418 (std 0.0035)  049 0.4446 (std 0.0026)\n"}
+,{"stream_name":"stdout","time":148.799397891,"data":"\n"}
+,{"stream_name":"stdout","time":148.799402526,"data":"049 vs 040: delta +0.0029 (por seed -0.0006 a +0.0053), mejora en 4/5 seeds y 15/25 folds -\u003e empate\n"}
+,{"stream_name":"stdout","time":148.79940818,"data":"   por seed: 42:-0.0006  1:+0.0023  2:+0.0036  3:+0.0037  4:+0.0053\n"}
+,{"stream_name":"stdout","time":161.417536994,"data":"CV KFold(5) del modelo de la submission: 0.4664 (EXP-040: 0.4683)\n"}
+,{"stream_name":"stdout","time":161.4285948,"data":"distribucion submission: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}\n"}
+,{"stream_name":"stderr","time":164.947561701,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":164.947619752,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":165.312587024,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":165.312632827,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":166.335630923,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":167.789091779,"data":"[NbConvertApp] Writing 336595 bytes to __results__.html\n"}
+]

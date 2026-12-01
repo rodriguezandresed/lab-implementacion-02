@@ -1,0 +1,15 @@
+QWK medio por seed (folds agrupados por RescuerID)
+            040     049
+seed_42  0.4454  0.4448
+seed_1   0.4444  0.4468
+seed_2   0.4365  0.4401
+seed_3   0.4417  0.4454
+seed_4   0.4407  0.4459
+promedio 040 0.4418 (std 0.0035)  049 0.4446 (std 0.0026)
+
+049 vs 040: delta +0.0029 (por seed -0.0006 a +0.0053), mejora en 4/5 seeds y 15/25 folds -> empate
+   por seed: 42:-0.0006  1:+0.0023  2:+0.0036  3:+0.0037  4:+0.0053
+CV KFold(5) del modelo de la submission: 0.4664 (EXP-040: 0.4683)
+submit: EXP-049 fusion CLIP-L14 + DINOv2-S promedio con SVD(20) unico sobre EXP-040 | Submission ref: 59218851
+99 submissions remaining today.
+Kaggle: private 0.44273 (EXP-040: 0.44183, mejor EXP-032: 0.44273)
