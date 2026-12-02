@@ -1,0 +1,16 @@
+EXP-037 | best=blend_rank | QWK 5-fold SGKF: 0.4958 +/- 0.0217
+folds: [np.float64(0.50182), np.float64(0.4907), np.float64(0.52558), np.float64(0.49572), np.float64(0.4652)]
+opt_rounder_nm: 0.4971
+weights: {'lgbm_rmse': 0.1201, 'lgbm_deep': 0.143, 'lgbm_huber': 0.0076, 'lgbm_cls': 0.3689, 'xgb_rmse': 0.0552, 'catboost_rmse': 0.305}
+class_dist: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}
+elapsed: 2317.3s
+  lgbm_rmse      : RMSE=1.0096 QWK=0.4938 +/- 0.0205
+  lgbm_deep      : RMSE=1.0090 QWK=0.4933 +/- 0.0239
+  lgbm_huber     : RMSE=1.0113 QWK=0.4912 +/- 0.0241
+  lgbm_cls       : RMSE=1.0103 QWK=0.4909 +/- 0.0194
+  xgb_rmse       : RMSE=1.0105 QWK=0.4913 +/- 0.0203
+  catboost_rmse  : RMSE=1.0102 QWK=0.4923 +/- 0.0202
+  blend_opt      : RMSE=1.0070 QWK=0.4942 +/- 0.0223
+  blend_rank     : RMSE=nan QWK=0.4958 +/- 0.0217
+  blend_eq       : RMSE=1.0072 QWK=0.4951 +/- 0.0226
+submit: EXP-059 base: lab2-exp-037 (EXP-052) con su config real (configs_exp058.json) | 

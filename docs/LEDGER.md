@@ -104,6 +104,10 @@ Todos validados estrictamente en `StratifiedGroupKFold(5)` por `RescuerID` (seed
   - Usa datos externos: demografía por estado de Malasia (hilo oficial de datos externos de la competencia, #78040).
   - Revisado sin hallar fuga de etiquetas: `test.csv` solo se usa para features y predicción.
 
+### Combinación de los dos PRs (2026-12-02)
+- [x] EXP-059: motor del PR #2 con la config real de EXP-052 (`configs_exp058.json`) más las fotos CLIP-L/14 + DINOv2-S del PR #3: `experiments/EXP-059/EXP-059.md`. Una partición (seed 42, la del PR #2). Base re-medida: CV 0.4958 ± 0.0217, private 0.48638 (el PR informó 0.4964 y 0.48549: la réplica coincide). Variante: CV 0.5002 ± 0.0222, delta +0.0044, mejora en 5 de 5 folds y en los 6 modelos por separado: **aceptado**. Private **0.49070**, el mejor del proyecto (un solo kernel supera al stack de 50 modelos, EXP-058, 0.49016).
+- [ ] Siguiente: EXP-060, el stack de EXP-058 con EXP-059 como modelo de nivel 1 adicional. Después, publicar el mejor.
+
 
 ### Variantes de elecciones propias
 - [x] Vision extendido (crop hints, cantidad de colores) sobre EXP-006: `experiments/EXP-011/EXP-011.md`. Descartado: delta +0.0070 contra EXP-006, sube el desvío.

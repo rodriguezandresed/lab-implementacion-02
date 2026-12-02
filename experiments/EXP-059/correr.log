@@ -1,0 +1,52 @@
+lab2-prep-stats-v2 ya esta: se reusa
+lab2-prep-vis-dinov2-l ya esta: se reusa
+lab2-prep-txt-v2 ya esta: se reusa
+lab2-prep-siglip-so400m complete
+lab2-exp-059-manifest-base -> version 1
+lab2-exp-059-manifest -> version 1
+lab2-exp-059-manifest-base complete
+lab2-exp-059-manifest complete
+lab2-exp-059-manifest-base EXP-037 | best=blend_rank | QWK 5-fold SGKF: 0.4958 +/- 0.0217
+folds: [np.float64(0.50182), np.float64(0.4907), np.float64(0.52558), np.float64(0.49572), np.float64(0.4652)]
+opt_rounder_nm: 0.4971
+weights: {'lgbm_rmse': 0.1201, 'lgbm_deep': 0.143, 'lgbm_huber': 0.0076, 'lgbm_cls': 0.3689, 'xgb_rmse': 0.0552, 'catboost_rmse': 0.305}
+class_dist: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}
+elapsed: 2317.3s
+  lgbm_rmse      : RMSE=1.0096 QWK=0.4938 +/- 0.0205
+  lgbm_deep      : RMSE=1.0090 QWK=0.4933 +/- 0.0239
+  lgbm_huber     : RMSE=1.0113 QWK=0.4912 +/- 0.0241
+  lgbm_cls       : RMSE=1.0103 QWK=0.4909 +/- 0.0194
+  xgb_rmse       : RMSE=1.0105 QWK=0.4913 +/- 0.0203
+  catboost_rmse  : RMSE=1.0102 QWK=0.4923 +/- 0.0202
+  blend_opt      : RMSE=1.0070 QWK=0.4942 +/- 0.0223
+  blend_rank     : RMSE=nan QWK=0.4958 +/- 0.0217
+  blend_eq       : RMSE=1.0072 QWK=0.4951 +/- 0.0226
+
+submit lab2-exp-059-manifest-base v 1 -> 
+lab2-exp-059-manifest EXP-037 + CLIP-L/14 + DINOv2-S (EXP-059) | best=blend_eq | QWK 5-fold SGKF: 0.5002 +/- 0.0222
+folds: [np.float64(0.50387), np.float64(0.50176), np.float64(0.52914), np.float64(0.49974), np.float64(0.46666)]
+opt_rounder_nm: 0.5016
+weights: {'lgbm_rmse': 0.0, 'lgbm_deep': 0.1779, 'lgbm_huber': 0.0, 'lgbm_cls': 0.4603, 'xgb_rmse': 0.1069, 'catboost_rmse': 0.2549}
+class_dist: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}
+elapsed: 3547.8s
+  lgbm_rmse      : RMSE=1.0084 QWK=0.4940 +/- 0.0222
+  lgbm_deep      : RMSE=1.0066 QWK=0.4960 +/- 0.0201
+  lgbm_huber     : RMSE=1.0096 QWK=0.4921 +/- 0.0208
+  lgbm_cls       : RMSE=1.0067 QWK=0.4953 +/- 0.0185
+  xgb_rmse       : RMSE=1.0087 QWK=0.4946 +/- 0.0218
+  catboost_rmse  : RMSE=1.0087 QWK=0.4950 +/- 0.0245
+  blend_opt      : RMSE=1.0043 QWK=0.4989 +/- 0.0201
+  blend_rank     : RMSE=nan QWK=0.4989 +/- 0.0211
+  blend_eq       : RMSE=1.0052 QWK=0.5002 +/- 0.0222
+
+submit lab2-exp-059-manifest v 1 -> 
+lab2-exp-059-manifest-base private 0.48638
+lab2-exp-059-manifest private 0.49070
+== EXP-059 vs base: delta +0.0044, folds que mejoran 5/5, por fold [0.002, 0.0111, 0.0036, 0.004, 0.0015]
+   base blend_rank 0.4958 +/- 0.0217 | variante blend_eq 0.5002 +/- 0.0222
+   lgbm_rmse       base 0.4938 variante 0.4940
+   lgbm_deep       base 0.4933 variante 0.4960
+   lgbm_huber      base 0.4912 variante 0.4921
+   lgbm_cls        base 0.4909 variante 0.4953
+   xgb_rmse        base 0.4913 variante 0.4946
+   catboost_rmse   base 0.4923 variante 0.4950

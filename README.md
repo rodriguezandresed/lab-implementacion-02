@@ -4,7 +4,8 @@ Predecir `AdoptionSpeed` (0 a 4) con QWK como métrica.
 
 ## Mejor modelo
 
-- **Mejor private score: EXP-058 (`lab2-stack-final`), 0.49016** (late submission `59033622`, +0.03678 sobre el #1 histórico de la competencia `0.45338` y +0.04743 sobre `EXP-032` `0.44273`). CV agrupado `StratifiedGroupKFold(5)` por `RescuerID` (seed 42): **0.4976 ± 0.0210** (folds `[0.4995, 0.4953, 0.5248, 0.5024, 0.4662]`, `QWK_sh` 0.4991). Es un stacker Level-2 NNLS sin leakage (`orquestador/kernels/stack_final.py`) sobre 50 modelos de 10 kernels (~82% GBDTs multi-objetivo, 15.0% redes neuronales PyTorch, 1.8% `ConvNeXt-Small` E2E sobre fotos, 1.4% `DeBERTa-v3-base` E2E sobre texto).
+- **Mejor private score: EXP-059, 0.49070.** El motor del PR #2 con la config real de EXP-052, más las fotos CLIP-L/14 + DINOv2-S del PR #3. Un solo kernel; CV 0.5002 (+0.0044 sobre EXP-052, 5 de 5 folds). Ver `experiments/EXP-059/`.
+- Stack de 50 modelos: EXP-058 (`lab2-stack-final`), 0.49016** (late submission `59033622`, +0.03678 sobre el #1 histórico de la competencia `0.45338` y +0.04743 sobre `EXP-032` `0.44273`). CV agrupado `StratifiedGroupKFold(5)` por `RescuerID` (seed 42): **0.4976 ± 0.0210** (folds `[0.4995, 0.4953, 0.5248, 0.5024, 0.4662]`, `QWK_sh` 0.4991). Es un stacker Level-2 NNLS sin leakage (`orquestador/kernels/stack_final.py`) sobre 50 modelos de 10 kernels (~82% GBDTs multi-objetivo, 15.0% redes neuronales PyTorch, 1.8% `ConvNeXt-Small` E2E sobre fotos, 1.4% `DeBERTa-v3-base` E2E sobre texto).
 - **Base single-LGBM anterior: EXP-040, private 0.44183** (CLIP-L/14 promedio de todas las fotos, sobre EXP-033; EXP-032 `0.44273`).
 
 ## Pipeline SOTA multi-modal y Stacking L2 (EXP-050 a EXP-058)
@@ -96,7 +97,8 @@ Base por la regla después de esta tanda: EXP-033. EXP-032 y EXP-035 se desempat
 
 | Notebook | Qué es | Private |
 |---|---|---|
-| **EXP-058 (`lab2-stack-final`)** | Level-2 NNLS sobre 50 modelos (10 kernels: GBDTs + NNs + ConvNeXt E2E + DeBERTa) | **0.49016** |
+| **EXP-059** | EXP-052 (config real) + CLIP-L/14 + DINOv2-S del PR #3, un solo kernel | **0.49070** |
+| EXP-058 (`lab2-stack-final`) | Level-2 NNLS sobre 50 modelos (10 kernels: GBDTs + NNs + ConvNeXt E2E + DeBERTa) | **0.49016** |
 | EXP-057 (`lab2-stack-v2`) | Level-2 RankAvg sobre 37 modelos (8 kernels) | 0.48782 |
 | EXP-052 (`lab2-exp-037`) | `DINOv2-L` + `SigLIP-SO400M` (prompts + img-txt) + `BGE-M3` + `E5-L` + 6 GBDTs × 2 seeds | 0.48549 |
 | EXP-051 (`lab2-exp-036-chol`) | Cholesky probes + 6 GBDTs (`lgbm_cls` EV, CatBoost, LGBM, XGB) | 0.47776 |

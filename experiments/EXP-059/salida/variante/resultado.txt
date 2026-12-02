@@ -1,0 +1,16 @@
+EXP-037 + CLIP-L/14 + DINOv2-S (EXP-059) | best=blend_eq | QWK 5-fold SGKF: 0.5002 +/- 0.0222
+folds: [np.float64(0.50387), np.float64(0.50176), np.float64(0.52914), np.float64(0.49974), np.float64(0.46666)]
+opt_rounder_nm: 0.5016
+weights: {'lgbm_rmse': 0.0, 'lgbm_deep': 0.1779, 'lgbm_huber': 0.0, 'lgbm_cls': 0.4603, 'xgb_rmse': 0.1069, 'catboost_rmse': 0.2549}
+class_dist: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}
+elapsed: 3547.8s
+  lgbm_rmse      : RMSE=1.0084 QWK=0.4940 +/- 0.0222
+  lgbm_deep      : RMSE=1.0066 QWK=0.4960 +/- 0.0201
+  lgbm_huber     : RMSE=1.0096 QWK=0.4921 +/- 0.0208
+  lgbm_cls       : RMSE=1.0067 QWK=0.4953 +/- 0.0185
+  xgb_rmse       : RMSE=1.0087 QWK=0.4946 +/- 0.0218
+  catboost_rmse  : RMSE=1.0087 QWK=0.4950 +/- 0.0245
+  blend_opt      : RMSE=1.0043 QWK=0.4989 +/- 0.0201
+  blend_rank     : RMSE=nan QWK=0.4989 +/- 0.0211
+  blend_eq       : RMSE=1.0052 QWK=0.5002 +/- 0.0222
+submit: EXP-059 EXP-052 (config real) + CLIP-L14 + DINOv2-S del PR #3 | 
