@@ -1,0 +1,404 @@
+{
+  "descripcion": "DAG exacto de los 17 kernels para replicar EXP-057 (lab2-stack-final, Private LB 0.49016, CV 5-fold SGKF 0.4976 +/- 0.0210).",
+  "competencia": "petfinder-adoption-prediction",
+  "kernel_publico_catedra": "nickel/examen-lab-ii-preprocesado-texto",
+  "kernels": [
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-01",
+      "slug": "lab2-prep-stats-v2",
+      "codigo": "prep_stats_v2.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [],
+      "config": {},
+      "notas": "Calidad cv2 de todas las fotos + 29 stats de texto + JSON completos de Google Vision y Google NL Sentiment."
+    },
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-02",
+      "slug": "lab2-prep-dinov2-l",
+      "codigo": "prep_vision.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "modelo": "dinov2-l",
+        "max_fotos": 0
+      },
+      "notas": "facebook/dinov2-large sobre todas las fotos (first, mean L2, extra)."
+    },
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-03",
+      "slug": "lab2-prep-siglip-so400m",
+      "codigo": "prep_vision.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "modelo": "siglip-so400m",
+        "max_fotos": 8
+      },
+      "notas": "google/siglip-so400m-patch14-384 (hasta 8 fotos/mascota) + 12 prompts zero-shot visuales + similitud coseno foto-descripcion."
+    },
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-04",
+      "slug": "lab2-prep-convnext-l",
+      "codigo": "prep_vision.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "modelo": "convnext-l",
+        "max_fotos": 0
+      },
+      "notas": "facebook/convnext-large-224-22k-1k sobre todas las fotos."
+    },
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-05",
+      "slug": "lab2-prep-dinov2-g",
+      "codigo": "prep_vision.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "modelo": "dinov2-g",
+        "max_fotos": 8
+      },
+      "notas": "facebook/dinov2-giant (1.1B, hasta 8 fotos/mascota)."
+    },
+    {
+      "etapa": "prep",
+      "exp_id": "PREP-06",
+      "slug": "lab2-prep-text-sota",
+      "codigo": "prep_text.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {},
+      "notas": "BAAI/bge-m3 (Description + perfil serializado completo) + intfloat/multilingual-e5-large."
+    },
+    {
+      "etapa": "l1_e2e",
+      "exp_id": "L1-DEBERTA",
+      "slug": "lab2-ft-deberta",
+      "codigo": "ft_deberta.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "model_name": "microsoft/deberta-v3-base",
+        "tag": "deberta_v3_base",
+        "epochs": 3,
+        "lr": 2e-5,
+        "max_len": 256
+      },
+      "notas": "Fine-tuning E2E 5-fold SGKF de DeBERTa-v3-base (CV 0.3770, peso L2 1.4%). Tambien lo leen EXP-053 y EXP-054."
+    },
+    {
+      "etapa": "l1_e2e",
+      "exp_id": "L1-VISION-E2E",
+      "slug": "lab2-ft-vision-e2e",
+      "codigo": "ft_vision_e2e.py",
+      "gpu": true,
+      "internet": true,
+      "sources": [],
+      "config": {
+        "backbone": "convnext_small.fb_in22k_ft_in1k_384",
+        "tag": "e2e_convnext_s",
+        "img_size": 256,
+        "epochs": 4,
+        "batch_size": 32,
+        "lr_backbone": 5e-5,
+        "lr_head": 5e-4,
+        "seed": 42
+      },
+      "notas": "Fine-tuning E2E 5-fold SGKF de ConvNeXt-Small + flip TTA (CV 0.3715, peso L2 1.8%)."
+    },
+    {
+      "etapa": "l1_gbdt",
+      "exp_id": "EXP-051",
+      "slug": "lab2-exp-037",
+      "codigo": "sota_engine.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "exp": "EXP-037",
+        "vision_models": ["dinov2-l", "siglip-so400m"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_tfidf": true,
+        "use_tabular_sota": true,
+        "use_stats_v2": true,
+        "use_meta_sent": true,
+        "use_siglip_zs": true,
+        "use_deberta": [],
+        "models": ["lgbm_rmse", "lgbm_deep", "lgbm_huber", "lgbm_cls", "xgb_rmse", "catboost_rmse"],
+        "n_svd_img": 24,
+        "n_svd_txt": 12,
+        "n_folds_sub": 5,
+        "seeds": [42, 100],
+        "keep_rescuer_id": false
+      },
+      "notas": "CV 0.4964 +/- 0.0214, RMSE 1.0071, Private LB 0.48549."
+    },
+    {
+      "etapa": "l1_gbdt",
+      "exp_id": "EXP-052",
+      "slug": "lab2-exp-038",
+      "codigo": "sota_engine.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "exp": "EXP-038",
+        "vision_models": ["dinov2-l", "siglip-so400m"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_tfidf": true,
+        "use_tabular_sota": true,
+        "use_stats_v2": true,
+        "use_meta_sent": true,
+        "use_siglip_zs": true,
+        "use_deberta": [],
+        "models": ["lgbm_cls", "lgbm_ordinal", "catboost_cls", "xgb_cls", "lgbm_deep", "catboost_rmse"],
+        "n_svd_img": 24,
+        "n_svd_txt": 12,
+        "n_folds_sub": 5,
+        "seeds": [42],
+        "keep_rescuer_id": false
+      },
+      "notas": "CV 0.4967 +/- 0.0248, RMSE 1.0064 (agrega lgbm_ordinal, catboost_cls, xgb_cls)."
+    },
+    {
+      "etapa": "l1_gbdt",
+      "exp_id": "EXP-053",
+      "slug": "lab2-exp-039",
+      "codigo": "sota_engine.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-convnext-l",
+        "lab2-prep-text-sota",
+        "lab2-ft-deberta"
+      ],
+      "config": {
+        "exp": "EXP-039",
+        "vision_models": ["dinov2-l", "siglip-so400m", "convnext-l"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_tfidf": true,
+        "use_tabular_sota": true,
+        "use_stats_v2": true,
+        "use_meta_sent": true,
+        "use_siglip_zs": true,
+        "use_deberta": ["deberta_v3_base"],
+        "models": ["lgbm_rmse", "lgbm_deep", "lgbm_huber", "lgbm_cls", "lgbm_ordinal", "catboost_rmse", "catboost_cls", "xgb_rmse", "xgb_cls"],
+        "n_svd_img": 24,
+        "n_svd_txt": 12,
+        "n_folds_sub": 5,
+        "seeds": [42, 100],
+        "keep_rescuer_id": false
+      },
+      "notas": "CV 0.4937 +/- 0.0198, RMSE 1.0096 (9 GBDTs x 2 seeds; aporta diversidad en L2)."
+    },
+    {
+      "etapa": "l1_gbdt",
+      "exp_id": "EXP-054",
+      "slug": "lab2-exp-040-knn",
+      "codigo": "sota_engine.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-convnext-l",
+        "lab2-prep-text-sota",
+        "lab2-ft-deberta"
+      ],
+      "config": {
+        "exp": "EXP-040-knn",
+        "vision_models": ["dinov2-l", "siglip-so400m", "convnext-l"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_tfidf": true,
+        "use_tabular_sota": true,
+        "use_stats_v2": true,
+        "use_meta_sent": true,
+        "use_siglip_zs": true,
+        "use_knn": true,
+        "use_deberta": ["deberta_v3_base"],
+        "models": ["lgbm_rmse", "lgbm_deep", "lgbm_cls", "lgbm_ordinal", "xgb_rmse", "xgb_cls"],
+        "n_svd_img": 24,
+        "n_svd_txt": 12,
+        "n_folds_sub": 5,
+        "seeds": [42, 100],
+        "keep_rescuer_id": false
+      },
+      "notas": "CV 0.4950 +/- 0.0222, RMSE 1.0097 (agrega LORO Cosine-kNN; aporta diversidad en L2)."
+    },
+    {
+      "etapa": "l1_gbdt",
+      "exp_id": "EXP-055",
+      "slug": "lab2-exp-041-giant",
+      "codigo": "sota_engine.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-g",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-convnext-l",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "exp": "EXP-041-giant",
+        "vision_models": ["dinov2-g", "siglip-so400m", "convnext-l", "dinov2-l"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_tfidf": true,
+        "use_tabular_sota": true,
+        "use_stats_v2": true,
+        "use_meta_sent": true,
+        "use_siglip_zs": true,
+        "use_knn": false,
+        "use_deberta": [],
+        "models": ["lgbm_ordinal", "lgbm_cls", "lgbm_deep", "lgbm_rmse", "xgb_ordinal", "xgb_cls", "catboost_rmse"],
+        "n_svd_img": 24,
+        "n_svd_txt": 12,
+        "n_folds_sub": 5,
+        "seeds": [42, 100],
+        "keep_rescuer_id": false
+      },
+      "notas": "MEJOR KERNEL INDIVIDUAL: CV 0.4971 +/- 0.0235, RMSE 1.0064 (lgbm_ordinal 0.4959, xgb_ordinal 0.4957). 29.5% del peso del stack L2."
+    },
+    {
+      "etapa": "l1_nn",
+      "exp_id": "L1-MM-NN-V1",
+      "slug": "lab2-ft-mm-nn",
+      "codigo": "ft_multimodal_nn.py",
+      "gpu": true,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "tag": "mm_nn_v1",
+        "vision_models": ["dinov2-l", "siglip-so400m"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "seeds": [42, 100, 2024, 777, 1337],
+        "epochs": 28,
+        "batch_size": 256,
+        "lr": 1.2e-3,
+        "wd": 3e-2,
+        "n_folds_extra": 10
+      },
+      "notas": "MultiModalPetNet v1 (CV 5f 0.4309, 10f 0.4387, peso L2 3.8%)."
+    },
+    {
+      "etapa": "l1_nn",
+      "exp_id": "L1-MM-NN-GIANT",
+      "slug": "lab2-ft-mm-nn-giant",
+      "codigo": "ft_multimodal_nn.py",
+      "gpu": true,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-g",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-convnext-l",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "tag": "mm_nn_giant",
+        "vision_models": ["dinov2-g", "siglip-so400m", "convnext-l", "dinov2-l"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "seeds": [42, 100, 2024, 777, 1337],
+        "epochs": 16,
+        "batch_size": 256,
+        "lr": 8e-4,
+        "wd": 5e-2,
+        "n_folds_extra": 10
+      },
+      "notas": "MultiModalPetNet Giant sobre 13,568 dims crudas (CV 5f 0.4500, 10f 0.4527, peso L2 7.0%)."
+    },
+    {
+      "etapa": "l1_nn",
+      "exp_id": "L1-RESNET-V3",
+      "slug": "lab2-ft-nn-v3",
+      "codigo": "ft_nn_v2.py",
+      "gpu": true,
+      "internet": false,
+      "sources": [
+        "nickel/examen-lab-ii-preprocesado-texto",
+        "lab2-prep-stats-v2",
+        "lab2-prep-dinov2-g",
+        "lab2-prep-dinov2-l",
+        "lab2-prep-siglip-so400m",
+        "lab2-prep-convnext-l",
+        "lab2-prep-text-sota"
+      ],
+      "config": {
+        "tag": "mm_nn_v3",
+        "vision_models": ["dinov2-g", "siglip-so400m", "convnext-l", "dinov2-l"],
+        "text_embs": ["bgem3", "bgem3_full", "e5l"],
+        "use_deberta": [],
+        "seeds": [42, 100, 2024, 777, 1337],
+        "epochs": 18,
+        "batch_size": 256,
+        "lr": 8e-4,
+        "wd": 5e-2
+      },
+      "notas": "PetResNetV2 sobre Vision Quartet limpio (CV 0.4736, cabeza ordinal 0.4741, peso L2 4.2%)."
+    },
+    {
+      "etapa": "l2",
+      "exp_id": "EXP-057",
+      "slug": "lab2-stack-final",
+      "codigo": "stack_final.py",
+      "gpu": false,
+      "internet": false,
+      "sources": [
+        "lab2-exp-041-giant",
+        "lab2-exp-039",
+        "lab2-exp-038",
+        "lab2-exp-037",
+        "lab2-exp-040-knn",
+        "lab2-ft-nn-v3",
+        "lab2-ft-mm-nn-giant",
+        "lab2-ft-mm-nn",
+        "lab2-ft-vision-e2e",
+        "lab2-ft-deberta"
+      ],
+      "config": {
+        "exp": "EXP-STACK-FINAL"
+      },
+      "notas": "STACKER FINAL: NNLS convexo sobre 50 modelos (10 kernels). CV 0.4976 +/- 0.0210, Private LB 0.49016."
+    }
+  ]
+}
