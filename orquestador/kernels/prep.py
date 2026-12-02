@@ -1,7 +1,7 @@
-# Kernel de preprocesamiento (lo sube orquestador.py; CONFIG se inyecta arriba de este archivo).
+# Preprocesamiento de estadísticas y de embeddings de imagen y texto.
 #
-# CONFIG["modelo"] elige que se calcula. Cada modelo es un kernel aparte en Kaggle (lab2-prep-<modelo>),
-# asi un embedding se calcula una sola vez y lo reusan todos los experimentos.
+# CONFIG["modelo"] elige qué se calcula. Cada modelo corre en su propio kernel de Kaggle,
+# así un embedding se calcula una sola vez y lo usan todos los experimentos.
 #   stats     -> img_stats_{train,test}.parquet (calidad de la foto 1, = img-v2 del equipo)
 #                txt_stats_{train,test}.parquet (8 estadisticas de la descripcion, = texto-v2 del equipo)
 #   effb0     -> img_effb0_first_{train,test}.parquet: EfficientNetB0 keras de la foto 1 (= preprocesado/img del

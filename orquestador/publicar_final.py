@@ -71,17 +71,17 @@ ETAPA_TXT = {
 
 # notas en castellano antes de cada sección del código (clave = texto del separador "# ----- ...")
 SECCIONES = {
-    "Malaysia State Demographics": "**Datos externos.** Población, PBI per cápita y área de cada estado de Malasia, del hilo oficial de datos externos de la competencia (#78040).",
-    "Base & Tabular Feature Engineering": "**Columnas tabulares, sin mirar el objetivo.** Edad, tarifa, razas, colores, cantidad de fotos, comparación con el promedio de su raza o estado, perfil del rescatista (contado dentro de cada dataset), y la unión con las estadísticas, los JSON y las emociones de la cátedra.",
-    "Load External Embedding Matrices": "**Carga de embeddings.** Lee los embeddings de imagen (foto 1 y promedio) y de texto que generaron los preprocesamientos.",
-    "In-Fold Leakage-Free Feature Generators": "**Columnas que dependen del objetivo, sin fuga.** Todo se ajusta solo con el train de cada fold: estadísticas por grupo, SVD, TF-IDF y las sondas Ridge (resueltas con Cholesky), anidadas con un `GroupKFold(5)` por `RescuerID` adentro del train, así ninguna mascota se puntúa con un modelo que la vio.",
-    "Model Families": "**Familias de modelos.** LightGBM, XGBoost y CatBoost en regresión (RMSE, Huber), multiclase con valor esperado y ordinal (4 clasificadores binarios: ¿velocidad ≥ 1?, ≥ 2, ≥ 3, ≥ 4).",
-    "Thresholding & Metrics": "**Cortes y métricas.** Cortes por cuantiles (EXP-009: cada clase recibe su proporción del train), QWK y la mezcla de los modelos de este kernel.",
-    "Run Exact 5-Fold StratifiedGroupKFold": "**Corrida.** `StratifiedGroupKFold(5, seed 42)` por `RescuerID`, predicciones fuera de fold, mezcla, `submission.csv` y las predicciones que usa el stack final.",
-    "1. All-photo image quality stats": "**Calidad de imagen de todas las fotos** con OpenCV.",
-    "2. Rich text stats": "**Estadísticas de `Description`**: largo, palabras, idiomas, mayúsculas, urgencia, contacto, precio.",
-    "3. Google NL Sentiment JSON": "**JSON de Google Natural Language**: sentimiento y magnitud por documento y por oración, entidades mencionadas.",
-    "4. Google Vision Metadata JSON": "**JSON de Google Vision** de todas las fotos: etiquetas, colores dominantes, recortes sugeridos.",
+    "Datos de los estados de Malasia": "**Datos externos.** Población, PBI per cápita y área de cada estado de Malasia, del hilo oficial de datos externos de la competencia (#78040).",
+    "Columnas tabulares": "**Columnas tabulares, sin mirar el objetivo.** Edad, tarifa, razas, colores, cantidad de fotos, comparación con el promedio de su raza o estado, perfil del rescatista (contado dentro de cada dataset), y la unión con las estadísticas, los JSON y las emociones de la cátedra.",
+    "Carga de embeddings": "**Carga de embeddings.** Lee los embeddings de imagen (foto 1 y promedio) y de texto que generaron los preprocesamientos.",
+    "Columnas calculadas dentro de cada fold": "**Columnas que dependen del objetivo, sin fuga.** Todo se ajusta solo con el train de cada fold: estadísticas por grupo, SVD, TF-IDF y las sondas Ridge (resueltas con Cholesky), anidadas con un `GroupKFold(5)` por `RescuerID` adentro del train, así ninguna mascota se puntúa con un modelo que la vio.",
+    "Modelos": "**Familias de modelos.** LightGBM, XGBoost y CatBoost en regresión (RMSE, Huber), multiclase con valor esperado y ordinal (4 clasificadores binarios: ¿velocidad ≥ 1?, ≥ 2, ≥ 3, ≥ 4).",
+    "Cortes y métricas": "**Cortes y métricas.** Cortes por cuantiles (EXP-009: cada clase recibe su proporción del train), QWK y la mezcla de los modelos de este kernel.",
+    "Entrenamiento con StratifiedGroupKFold": "**Corrida.** `StratifiedGroupKFold(5, seed 42)` por `RescuerID`, predicciones fuera de fold, mezcla, `submission.csv` y las predicciones que usa el stack final.",
+    "1. Calidad de todas las fotos": "**Calidad de imagen de todas las fotos** con OpenCV.",
+    "2. Estadísticas del texto": "**Estadísticas de `Description`**: largo, palabras, idiomas, mayúsculas, urgencia, contacto, precio.",
+    "3. JSON de Google Natural Language": "**JSON de Google Natural Language**: sentimiento y magnitud por documento y por oración, entidades mencionadas.",
+    "4. JSON de Google Vision": "**JSON de Google Vision** de todas las fotos: etiquetas, colores dominantes, recortes sugeridos.",
 }
 SEP = re.compile(r"^# -{10,}\s*(.*)$")
 

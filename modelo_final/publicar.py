@@ -1,12 +1,12 @@
-"""Modelo final del equipo (EXP-059, private 0.49070): arma las 7 notebooks de esta carpeta y las sube a Kaggle.
+"""Modelo final del equipo (EXP-059, private 0.49070): arma las 8 notebooks de esta carpeta y las sube a Kaggle.
 
 Uso (desde la raíz del lab):
     python modelo_final/publicar.py                          # solo arma las notebooks en modelo_final/
-    python modelo_final/publicar.py --subir preprocesamiento  # sube los 6 preprocesamientos (respeta el límite de 2 GPU)
-    python modelo_final/publicar.py --subir modelo            # sube el modelo final (cuando los 6 terminaron) y lo envía
+    python modelo_final/publicar.py --subir preprocesamiento  # sube los 7 preprocesamientos (respeta el límite de 2 GPU)
+    python modelo_final/publicar.py --subir modelo            # sube el modelo final (cuando los 7 terminaron) y lo envía
 Se puede volver a correr: lo que ya está corriendo o terminó en Kaggle no se vuelve a subir.
 """
-import argparse, importlib.util, json, os, pprint, re, subprocess, sys, time
+import argparse, importlib.util, json, os, pprint, re, subprocess, time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(AQUI)
@@ -14,7 +14,6 @@ KERNELS = os.path.join(REPO, "orquestador", "kernels")
 USER = "rodriguezandresed"
 COMP = "petfinder-adoption-prediction"
 EQUIPO = ["Norberto Chiacchio", "Andres Rodriguez", "Marcos Maceo", "Ulises Catalano"]
-CATEDRA = "nickel/examen-lab-ii-preprocesado-texto"  # 7 emociones de Description (kernel público de la cátedra)
 
 
 def _modulo(nombre, ruta):
@@ -30,6 +29,9 @@ pf = _modulo("publicar_final", os.path.join(REPO, "orquestador", "publicar_final
 exp059 = _modulo("exp059", os.path.join(REPO, "experiments", "EXP-059", "correr.py"))
 
 PREP = [
+    dict(nombre="examen-lab-ii-preprocesado-texto", codigo="prep_emociones.py", config={}, gpu=True,
+         que="Las **7 emociones** de `Description` (anger, disgust, fear, joy, neutral, sadness, surprise) con "
+             "`j-hartmann/emotion-english-distilroberta-base`. Es el preprocesamiento de la cátedra, en la copia del equipo."),
     dict(nombre="examen-lab-ii-preprocesado-stats-v2", codigo="prep_stats_v2.py", config={}, gpu=False,
          que="Calidad de **todas** las fotos (nitidez, brillo, contraste, tamaño, con OpenCV), 29 estadísticas de `Description` "
              "(largo, idioma, urgencia, contacto, precio) y los JSON completos de Google Vision (etiquetas, colores, recortes) "
@@ -51,59 +53,101 @@ PREP = [
              "Junto con CLIP-L/14 es el aporte del PR #3 (EXP-049)."),
 ]
 MODELO = dict(nombre="examen-lab-ii-modelo-final", codigo="sota_engine.py", config=dict(exp059.VARIANTE), gpu=False,
-              fuentes=[CATEDRA] + [f"{USER}/{p['nombre']}" for p in PREP],
+              fuentes=[f"{USER}/{p['nombre']}" for p in PREP],
               que="**El modelo final (EXP-059).** Motor de árboles del PR #2 con la configuración exacta de EXP-052, más las fotos de "
                   "CLIP-L/14 y DINOv2-S del PR #3. Arma ~400 columnas (tabulares, JSON, emociones, estadísticas, SVD y sondas lineales de "
                   "cada embedding de imagen y texto, TF-IDF), entrena 6 modelos de árboles × 2 seeds (LightGBM, XGBoost, CatBoost) con "
                   "`StratifiedGroupKFold(5)` por `RescuerID`, los mezcla y corta en clases 0 a 4 con cortes por cuantiles. "
                   "**CV 0.5002 ± 0.0222, private 0.49070**, el mejor resultado del proyecto.")
 assert MODELO["config"]["vision_models"] == ["dinov2-l", "siglip-so400m", "clip-l14", "dinov2-s"], MODELO["config"]
+MODELO["config"]["exp"] = "EXP-059"  # solo la etiqueta que aparece en resultado.txt
+
+# descripción de cada notebook, en el encabezado
+QUE = {
+    "examen-lab-ii-preprocesado-texto": "Calcula 7 emociones de la descripción (anger, disgust, fear, joy, neutral, sadness, surprise) con el modelo `j-hartmann/emotion-english-distilroberta-base`. Es el mismo preprocesamiento que dio la cátedra.",
+    "examen-lab-ii-preprocesado-stats-v2": "Saca estadísticas de calidad de todas las fotos (nitidez, brillo, contraste, tamaño), 29 estadísticas de la descripción y los datos de los JSON de Google Vision y Google Natural Language. Corre en CPU.",
+    "examen-lab-ii-preprocesado-dinov2-l": "Pasa todas las fotos de cada mascota por DINOv2-Large y guarda el embedding de la primera foto, el promedio del álbum y algunas medidas de cuánto varían las fotos entre sí.",
+    "examen-lab-ii-preprocesado-siglip-so400m": "Pasa hasta 8 fotos por mascota por SigLIP-SO400M. Además de los embeddings, le hace 12 preguntas a cada foto (si el animal parece tierno, si es cachorro, si está en una jaula, si la foto está borrosa, etc.) y mide cuánto se parece la foto a la descripción.",
+    "examen-lab-ii-preprocesado-texto-sota": "Calcula embeddings de la descripción con BGE-M3 y con multilingual-e5-large, y otro con BGE-M3 sobre el perfil completo de la mascota (raza, edad, salud, tarifa y descripción juntos). Los dos modelos entienden inglés, malayo y chino.",
+    "examen-lab-ii-preprocesado-clip-l14": "Pasa todas las fotos por CLIP ViT-L/14 y guarda el embedding de la primera foto y el promedio del álbum.",
+    "examen-lab-ii-preprocesado-dinov2-s": "Pasa todas las fotos por DINOv2-Small y guarda el embedding de la primera foto y el promedio del álbum.",
+    "examen-lab-ii-modelo-final": "Entrena el modelo final. Arma unas 400 columnas con los datos de la competencia y los 7 preprocesamientos, entrena 6 modelos de árboles (LightGBM, XGBoost y CatBoost) con 2 semillas y los combina. Valida con `StratifiedGroupKFold` de 5 folds agrupado por `RescuerID`, y corta la predicción en las clases 0 a 4 respetando la proporción de cada clase en train. CV 0.5002, private 0.49070.",
+}
+for _k in PREP + [MODELO]:
+    _k["que"] = QUE[_k["nombre"]]
+
+# notas antes de cada sección del código (clave: comienzo del separador "# ----- ..." del script)
+NOTAS = {
+    None: "### Imports\nLibrerías y una función para encontrar los archivos de entrada.",
+    "Datos de los estados de Malasia": "### Datos de los estados de Malasia\nPoblación, PBI per cápita y superficie de cada estado (datos externos permitidos por la competencia).",
+    "Columnas tabulares": "### Columnas tabulares\nEdad, tarifa, razas, colores, cantidad de fotos, cantidad de publicaciones del rescatista y comparaciones contra el promedio de la raza o del estado. Ninguna usa `AdoptionSpeed`.",
+    "Carga de embeddings": "### Embeddings\nCarga los embeddings de imagen y de texto de los preprocesamientos.",
+    "Columnas calculadas dentro de cada fold": "### Columnas calculadas dentro de cada fold\nLo que usa `AdoptionSpeed` se ajusta solo con el train del fold: promedios por grupo, SVD, TF-IDF y una regresión Ridge por cada embedding cuya predicción entra como columna.",
+    "Modelos": "### Modelos\nLightGBM, XGBoost y CatBoost, en regresión, en clasificación (usando el valor esperado) y en versión ordinal.",
+    "Cortes y métricas": "### Cortes y métrica\nCorta la predicción en clases 0 a 4 respetando la proporción de cada clase en train y calcula el QWK.",
+    "Entrenamiento con StratifiedGroupKFold": "### Entrenamiento\nCorre los 5 folds, combina los modelos y guarda la submission.",
+    "1. Calidad de todas las fotos": "### Calidad de las fotos",
+    "2. Estadísticas del texto": "### Estadísticas de la descripción",
+    "3. JSON de Google Natural Language": "### Sentimiento (Google Natural Language)\nPuntaje y magnitud por documento y por oración, y entidades.",
+    "4. JSON de Google Vision": "### Etiquetas de las fotos (Google Vision)\nEtiquetas, colores dominantes y recortes sugeridos de todas las fotos.",
+}
 
 
-def cabecera(k, etapa, entradas, usan):
+def nota(titulo):
+    if titulo is None:
+        return NOTAS[None]
+    return next((v for k, v in NOTAS.items() if k and titulo.startswith(k)), None)
+
+
+# archivos que deja cada notebook en su salida (los que lee el modelo final)
+SALIDA = {
+    "examen-lab-ii-preprocesado-texto": "`train.parquet`, `test.parquet`: las 7 emociones por mascota.",
+    "examen-lab-ii-preprocesado-stats-v2": "`img_stats_v2_*`, `txt_stats_v2_*`, `metadata_num_*`, `metadata_txt_*`, `sentiment_num_*`, `sentiment_txt_*` (train y test).",
+    "examen-lab-ii-preprocesado-dinov2-l": "`img_dinov2-l_first_*`, `img_dinov2-l_mean_*`, `img_dinov2-l_extra_*` (train y test).",
+    "examen-lab-ii-preprocesado-siglip-so400m": "`img_siglip-so400m_first_*`, `img_siglip-so400m_mean_*`, `img_siglip-so400m_extra_*`, `img_siglip_zs_*` (train y test).",
+    "examen-lab-ii-preprocesado-texto-sota": "`txt_emb_bgem3_*`, `txt_emb_bgem3_full_*`, `txt_emb_e5l_*` (train y test).",
+    "examen-lab-ii-preprocesado-clip-l14": "`img_clip-l14_first_*`, `img_clip-l14_mean_*` (train y test).",
+    "examen-lab-ii-preprocesado-dinov2-s": "`img_dinov2-s_first_*`, `img_dinov2-s_mean_*` (train y test).",
+    "examen-lab-ii-modelo-final": "`submission.csv`, `resultado.txt` y `results.json` (QWK por fold y por modelo), `oof_preds.parquet`, `test_preds.parquet`.",
+}
+
+
+CORRER = {
+    True: "En Kaggle: **Copy & Edit** y **Run All**. Necesita GPU (T4) e internet, para bajar los pesos del modelo; los dos ya están activados en esta notebook.",
+    False: "En Kaggle: **Copy & Edit** y **Run All**. Corre en CPU, sin internet, en alrededor de una hora. Las salidas de los 7 preprocesamientos ya están adjuntas como entrada (panel **Input**).",
+}
+
+
+def cabecera(k, entradas):
+    lee = f"\n## Lee\n{entradas}\n" if entradas else ""
+    lee += f"\n## Cómo correrla\n{CORRER[k['gpu'] if k is not MODELO else False]}\n"
     return f"""
 # {k["nombre"]}
 
 **PetFinder Adoption Prediction · Laboratorio de Implementación II · Maestría en Ciencia de Datos, Universidad Austral**
-
 **Equipo:** {", ".join(EQUIPO)}
-
-{etapa}
 
 ## Qué hace
 {k["que"]}
-
-## Entradas
-- Datos de la competencia `{COMP}`.
-{entradas}
-
-## La usa
-{usan}
-
-## Cómo encaja
-El modelo final es una cadena de 7 notebooks:
-1. **6 preprocesamientos** (`examen-lab-ii-preprocesado-*`): convierten fotos, texto y JSON en números. Cada uno se calcula una vez y queda como salida en Kaggle.
-2. **1 modelo** (`examen-lab-ii-modelo-final`): lee esas salidas (y las emociones del kernel de la cátedra), entrena y genera `submission.csv`.
-
-La validación es `StratifiedGroupKFold(5, shuffle=True, random_state=42)` agrupada por `RescuerID`: ninguna mascota de un rescatista de validación se usa para entrenar. Código fuente: `orquestador/kernels/{k["codigo"]}`; todo el detalle en `modelo_final/README.md` del repositorio del equipo.
+{lee}
+## Salida
+{SALIDA[k["nombre"]]}
 """
 
 
-def notebook(k, etapa, entradas, usan):
+def notebook(k, entradas=""):
     src = open(os.path.join(KERNELS, k["codigo"]), encoding="utf-8").read()
-    celdas = [pf.md(cabecera(k, etapa, entradas, usan)),
-              pf.md("## Configuración\nLos parámetros exactos de esta corrida. El código los lee con `CONFIG.get(...)`; lo que no figura acá toma su valor por defecto."),
-              pf.code(f"# Configuración exacta ({k['nombre']})\nCONFIG = {pprint.pformat(k['config'], sort_dicts=False, width=100)}")]
+    celdas = [pf.md(cabecera(k, entradas)),
+              pf.code(f"# Configuración de esta corrida (lo que no figura toma el valor por defecto del código)\n"
+                      f"CONFIG = {pprint.pformat(k['config'], sort_dicts=False, width=100)}")]
     partes = pf.cortar_en_secciones(src)
     if len(partes) > 1:
-        celdas.append(pf.md("## Código\nEl código está separado en sus secciones, cada una con una nota de qué hace."))
         for titulo, parte in partes:
-            nota = pf.nota_seccion(titulo)
-            if nota:
-                celdas.append(pf.md(nota))
+            n = nota(titulo)
+            if n:
+                celdas.append(pf.md(n))
             celdas.append(pf.code(parte))
     else:
-        celdas.append(pf.md("## Código\nScript completo, en una sola celda (sus comentarios internos están en inglés). Qué calcula, en resumen, está arriba en **Qué hace**."))
         celdas.append(pf.code(src))
     nb = {"cells": celdas, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                                          "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 4}
@@ -126,16 +170,13 @@ def guardar(k, nb, m):
 
 def armar():
     for k in PREP:
-        nb = notebook(k, "Etapa 1 de 2 · preprocesamiento: convierte fotos, texto o JSON en columnas numéricas.",
-                      "- Nada más: lee las fotos, el texto y los JSON de la competencia.", f"- `{MODELO['nombre']}`")
-        guardar(k, nb, meta(k, []))
-    entradas = "\n".join(f"- `{s}`" for s in MODELO["fuentes"])
-    nb = notebook(MODELO, "Etapa 2 de 2 · modelo: entrena, valida y genera la submission.", entradas,
-                  "- Nadie: es el último paso. Su `submission.csv` es la que se envía a la competencia.")
+        guardar(k, notebook(k), meta(k, []))
+    entradas = "La salida de los 7 preprocesamientos:\n" + "\n".join(f"- `{s.split('/')[1]}`" for s in MODELO["fuentes"])
+    nb = notebook(MODELO, entradas)
     guardar(MODELO, nb, {**meta(MODELO, MODELO["fuentes"]), "enable_internet": False})
     json.dump({"equipo": EQUIPO, "preprocesamientos": PREP, "modelo": MODELO}, open(os.path.join(AQUI, "configs.json"), "w", encoding="utf-8"),
               indent=1, ensure_ascii=False)
-    print("7 notebooks armadas en", AQUI, flush=True)
+    print(len(PREP) + 1, "notebooks armadas en", AQUI, flush=True)
 
 
 def kaggle(*args):
@@ -166,14 +207,15 @@ def subir(nombre):
 def subir_preprocesamiento():
     # los más largos primero, así ocupan las 2 GPU mientras los cortos esperan lugar
     orden = ["examen-lab-ii-preprocesado-siglip-so400m", "examen-lab-ii-preprocesado-dinov2-l", "examen-lab-ii-preprocesado-stats-v2",
-             "examen-lab-ii-preprocesado-texto-sota", "examen-lab-ii-preprocesado-clip-l14", "examen-lab-ii-preprocesado-dinov2-s"]
+             "examen-lab-ii-preprocesado-texto-sota", "examen-lab-ii-preprocesado-texto", "examen-lab-ii-preprocesado-clip-l14",
+             "examen-lab-ii-preprocesado-dinov2-s"]
     for n in orden:
         st = estado(n)
         if st in ("complete", "running", "queued"):
             print(n, "ya está en Kaggle (" + st + "): no se vuelve a subir", flush=True)
             continue
         subir(n)
-    print("los 6 preprocesamientos están subidos; ya no hace falta la PC hasta subir el modelo", flush=True)
+    print("los 7 preprocesamientos están subidos; ya no hace falta la PC hasta subir el modelo", flush=True)
 
 
 def subir_modelo():

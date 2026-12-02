@@ -1,6 +1,6 @@
-# SOTA Multi-Modal Tabular + Vision + Text + Stacking Engine for PetFinder Adoption Prediction.
-# 100% zero-leakage: all target-dependent features, SVD, TF-IDF, scalers, group stats, and thresholds
-# are fit strictly inside each fold on X_train (with nested GroupKFold(5) by RescuerID for OOF meta-features).
+# Motor de modelado de PetFinder: columnas tabulares, de imagen y de texto, y modelos de árboles.
+# Todo lo que depende del objetivo (SVD, TF-IDF, escaladores, estadísticas por grupo y cortes) se ajusta
+# solo con el train de cada fold; las columnas fuera de fold usan un GroupKFold(5) interno por RescuerID.
 import gc, glob, json, os, re, time, warnings
 warnings.filterwarnings("ignore")
 
@@ -66,8 +66,8 @@ y_all = train_raw["AdoptionSpeed"].astype(int)
 groups_all = train_raw["RescuerID"].astype(str)
 
 
-# ------------------------------------------------------------------ Malaysia State Demographics (Wikipedia / Kaggle #78040)
-# Population (2018-2020), GDP per capita (MYR), Area (km^2)
+# ------------------------------------------------------------------ Datos de los estados de Malasia (Wikipedia, datos externos de la competencia)
+# Población (2018-2020), PBI per cápita (MYR), superficie (km²)
 MALAYSIA_DEMO = {
     "selangor": (6528400, 54995, 8104),
     "kuala lumpur": (1790000, 121300, 243),
@@ -106,7 +106,7 @@ def clean_desc(s):
     return s
 
 
-# ------------------------------------------------------------------ Base & Tabular Feature Engineering (target-free!)
+# ------------------------------------------------------------------ Columnas tabulares (sin usar el objetivo)
 GENERIC_NAMES = {
     "", "no name", "no name yet", "unnamed", "none", "nil", "puppy", "puppies", "kitten", "kittens",
     "kitty", "cat", "cats", "dog", "dogs", "baby", "babies", "boy", "girl", "male", "female",
@@ -119,12 +119,12 @@ def build_base_frame(raw_df, parte):
     if "AdoptionSpeed" in df.columns:
         df = df.drop(columns=["AdoptionSpeed"])
 
-    # Load catedra 7 emotions
+    # Las 7 emociones de la descripción
     p_emo = buscar(f"{parte}.parquet", required=False)
     if p_emo:
         df = df.join(pd.read_parquet(p_emo))
 
-    # Load stats (v2 or v1, gracefully optional if not attached yet)
+    # Estadísticas de fotos y texto (v2 si está, si no v1)
     p_is2 = buscar(f"img_stats_v2_{parte}.parquet", required=False)
     p_is1 = buscar(f"img_stats_{parte}.parquet", required=False)
     if CONFIG.get("use_stats_v2", True) and p_is2:
@@ -139,7 +139,7 @@ def build_base_frame(raw_df, parte):
     elif p_ts1:
         df = df.join(pd.read_parquet(p_ts1))
     else:
-        # Fast inline text stats (~1s) when stats kernel isn't attached yet
+        # Si no se adjuntó el kernel de estadísticas, se calculan acá unas básicas del texto
         MALAYO = {"dan", "yang", "untuk", "ini", "itu", "boleh", "tidak", "saya", "dia", "ada", "sangat", "anak",
                   "kucing", "anjing", "dengan", "nak", "jantan", "betina", "sudah", "sihat", "comel", "manja"}
         descs_s = df["Description"].fillna("").astype(str).str.strip()
@@ -167,14 +167,14 @@ def build_base_frame(raw_df, parte):
             })
         df = df.join(pd.DataFrame(rows_t, index=df.index, dtype="float32"))
 
-    # Load Vision metadata + NL Sentiment numerical stats
+    # Valores numéricos de los JSON de Google Vision y Natural Language
     if CONFIG.get("use_meta_sent", True):
         for fname in (f"metadata_num_{parte}.parquet", f"sentiment_num_{parte}.parquet"):
             pf = buscar(fname, required=False)
             if pf:
                 df = df.join(pd.read_parquet(pf))
 
-    # Load vision extra diversity stats + SigLIP zero-shot/alignment
+    # Diversidad de las fotos y preguntas visuales de SigLIP
     for vm in CONFIG.get("vision_models", []):
         pe = buscar(f"img_{vm}_extra_{parte}.parquet", required=False)
         if pe:
@@ -184,13 +184,13 @@ def build_base_frame(raw_df, parte):
         if pz:
             df = df.join(pd.read_parquet(pz))
 
-    # RescuerID count (always computed within dataset, zero leakage)
+    # Cantidad de publicaciones del rescatista, contada dentro de cada dataset
     resc = df["RescuerID"].astype(str)
     vc_resc = resc.value_counts()
     df["rescuer_count"] = resc.map(vc_resc).astype("float32")
 
     if CONFIG.get("use_tabular_sota", True):
-        # 1) Malaysia state demographics
+        # 1) Datos del estado
         st_names = df["State"].map(state_name_map).fillna("").str.lower()
         df["state_pop"] = st_names.map(lambda s: MALAYSIA_DEMO.get(s, (np.nan, np.nan, np.nan))[0]).astype("float32")
         df["state_gdp_pc"] = st_names.map(lambda s: MALAYSIA_DEMO.get(s, (np.nan, np.nan, np.nan))[1]).astype("float32")
@@ -198,7 +198,7 @@ def build_base_frame(raw_df, parte):
         df["state_density"] = (df["state_pop"] / df["state_area"].clip(lower=1.0)).astype("float32")
         df["state_gdp_total"] = (df["state_pop"] * df["state_gdp_pc"] / 1e9).astype("float32")
 
-        # 2) Breed features
+        # 2) Razas
         b1_name = df["Breed1"].map(breed_name_map).fillna("").str.lower()
         b2_name = df["Breed2"].map(breed_name_map).fillna("").str.lower()
         df["has_breed2"] = ((df["Breed2"] > 0) & (df["Breed2"] != df["Breed1"])).astype("float32")
@@ -209,7 +209,7 @@ def build_base_frame(raw_df, parte):
         df["breed1_is_dsh"] = (b1_name == "domestic short hair").astype("float32")
         df["breed1_is_mix_dog"] = (b1_name == "mixed breed").astype("float32")
 
-        # 3) Age, Fee, Quantity, Color, Media interactions
+        # 3) Edad, tarifa, cantidad, colores, fotos y videos
         age = df["Age"].astype("float32")
         qty = df["Quantity"].astype("float32").clip(lower=1.0)
         fee = df["Fee"].astype("float32")
@@ -236,7 +236,7 @@ def build_base_frame(raw_df, parte):
         if "img_n_files" in df.columns:
             df["photo_amt_diff"] = df["PhotoAmt"].astype("float32") - df["img_n_files"].astype("float32")
 
-        # 4) Health / Care composite scores (1=Yes, 2=No, 3=Not Sure)
+        # 4) Índices de salud y cuidados (1 = sí, 2 = no, 3 = no sabe)
         care_cols = ["Vaccinated", "Dewormed", "Sterilized"]
         df["care_yes_cnt"] = sum((df[c] == 1).astype("float32") for c in care_cols)
         df["care_no_cnt"] = sum((df[c] == 2).astype("float32") for c in care_cols)
@@ -251,12 +251,12 @@ def build_base_frame(raw_df, parte):
         df["age_x_size"] = age * df["MaturitySize"].astype("float32")
         df["age_x_care_yes"] = age * df["care_yes_cnt"]
         if "txt_frac_malayo" in df.columns:
-            # Cultural interaction: Malay language + Dog (13th place insight!)
+            # Interacción entre descripción en malayo y perro
             df["malay_x_dog"] = df["txt_frac_malayo"].fillna(0) * (df["Type"] == 1).astype("float32")
         if "sent_lang_ms" in df.columns:
             df["sent_ms_x_dog"] = df["sent_lang_ms"].fillna(0) * (df["Type"] == 1).astype("float32")
 
-        # 5) Name features
+        # 5) Nombre
         names = df["Name"].fillna("").astype(str).str.strip()
         names_l = names.str.lower()
         df["name_len"] = names.str.len().astype("float32")
@@ -267,9 +267,9 @@ def build_base_frame(raw_df, parte):
         df["name_is_upper"] = ((names.str.len() >= 2) & (names == names.str.upper())).astype("float32")
         df["name_has_and"] = names_l.str.contains(r"\band\b|&|/|,", regex=True).astype("float32")
 
-        # 6) RescuerID group aggregations (within dataset only, zero target leakage!)
+        # 6) Estadísticas por rescatista (dentro de cada dataset, sin usar el objetivo)
         df["rescuer_count_log1p"] = np.log1p(df["rescuer_count"]).astype("float32")
-        # Binned rescuer count (5th place Minixhofer feature: shelter tier!)
+        # Cantidad de publicaciones del rescatista agrupada en tramos
         df["rescuer_tier"] = pd.cut(
             df["rescuer_count"], bins=[0, 1, 2, 4, 8, 15, 30, 60, 150, 10000], labels=False
         ).astype("float32")
@@ -302,7 +302,7 @@ def build_base_frame(raw_df, parte):
                 df[f"resc_{col}_diff"] = s_col - rmean
                 df[f"resc_{col}_ratio"] = s_col / (rmean.abs() + 1.0)
 
-    # Drop raw object text columns (keep categoricals clean)
+    # Se descartan las columnas de texto crudo
     cat_cols = [
         "Type", "Breed1", "Breed2", "Gender", "Color1", "Color2", "Color3",
         "FurLength", "MaturitySize", "Vaccinated", "Dewormed", "Sterilized", "Health", "State",
@@ -322,8 +322,8 @@ X_test_base, _ = build_base_frame(test_raw, "test")
 print(f"Base frames: train={X_train_base.shape}, test={X_test_base.shape} ({time.time()-t0:.1f}s)", flush=True)
 
 
-# ------------------------------------------------------------------ Load External Embedding Matrices (Indexed by PetID)
-VISION_MATS = {}  # name -> (tr_df, te_df)
+# ------------------------------------------------------------------ Carga de embeddings (indexados por PetID)
+VISION_MATS = {}  # nombre -> (train, test)
 for vm in CONFIG.get("vision_models", []):
     for agg in ("mean", "first"):
         p_tr = buscar(f"img_{vm}_{agg}_train.parquet", required=False)
@@ -346,7 +346,7 @@ for tm in CONFIG.get("text_embs", []):
         )
         print(f"Loaded text emb {tm}: {TEXT_MATS[tm][0].shape}", flush=True)
 
-# Text corpora for in-fold TF-IDF
+# Textos para el TF-IDF dentro de cada fold
 DESC_TR = train_raw["Description"].map(clean_desc)
 DESC_TE = test_raw["Description"].map(clean_desc)
 
@@ -370,7 +370,7 @@ def build_meta_corpus(raw_df, parte):
 META_TXT_TR = build_meta_corpus(train_raw, "train")
 META_TXT_TE = build_meta_corpus(test_raw, "test")
 
-# Optional fine-tuned DeBERTa OOF + test (same StratifiedGroupKFold(5, seed=42)!)
+# Predicciones fuera de fold de DeBERTa, si se adjuntan (misma partición, seed 42)
 DEBERTA_TR_LIST, DEBERTA_TE_LIST = [], []
 for dtag in CONFIG.get("use_deberta", []):
     po = buscar(f"{dtag}_oof.parquet", required=False)
@@ -381,20 +381,20 @@ for dtag in CONFIG.get("use_deberta", []):
         print(f"Loaded fine-tuned transformer {dtag}", flush=True)
 
 
-# ------------------------------------------------------------------ In-Fold Leakage-Free Feature Generators
+# ------------------------------------------------------------------ Columnas calculadas dentro de cada fold
 def add_fold_group_stats(Xtr, Xva, Xte):
-    """Fit frequency encodings & category group stats strictly on Xtr (zero leakage!)."""
+    """Frecuencias y estadísticas por categoría, ajustadas solo con el train del fold."""
     if not CONFIG.get("use_tabular_sota", True):
         return Xtr, Xva, Xte
     tr_new, va_new, te_new = {}, {}, {}
-    # Frequency encodings
+    # Frecuencia de cada categoría
     for col in ("Breed1", "Breed2", "Color1", "Color2", "State"):
         vc = Xtr[col].astype(str).value_counts(normalize=True)
         tr_new[f"freq_{col}"] = Xtr[col].astype(str).map(vc).fillna(0).astype("float32").values
         va_new[f"freq_{col}"] = Xva[col].astype(str).map(vc).fillna(0).astype("float32").values
         te_new[f"freq_{col}"] = Xte[col].astype(str).map(vc).fillna(0).astype("float32").values
 
-    # Top-15 1st-place group aggregations + diffs & ratios (fit strictly on Xtr!)
+    # Promedios por grupo, diferencias y cocientes (ajustados solo con el train del fold)
     specs = [
         ("Breed1", ["Age", "Fee", "PhotoAmt", "MaturitySize", "care_yes_cnt"]),
         ("MaturitySize", ["Age", "Fee", "PhotoAmt"]),
@@ -438,7 +438,7 @@ def add_fold_group_stats(Xtr, Xva, Xte):
 
 
 def fit_nested_linear_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, alphas=(1.0, 3.0, 10.0, 30.0, 100.0, 300.0), add_cls=True, C_cls=1.0):
-    """Nested GroupKFold(5) multi-target Ridge via Cholesky normal equations (150x faster than RidgeCV)."""
+    """Ridge multi-objetivo con GroupKFold(5) anidado, resuelto con ecuaciones normales (Cholesky)."""
     n_tr, n_va, n_te = M_tr.shape[0], M_va.shape[0], M_te.shape[0]
     is_sparse = hasattr(M_tr, "tocsr")
     if not is_sparse:
@@ -455,7 +455,7 @@ def fit_nested_linear_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, alphas=(1.0, 3.0
     oof_p = np.full((n_tr, 5), np.nan, dtype=np.float32) if add_cls else None
 
     def _fit_dense_chol(X_f, Y_f, alpha):
-        # Append bias column, solve (X^T X + alpha I) W = X^T Y in O(N d^2 + d^3)
+        # Agrega la columna de sesgo y resuelve (X^T X + alpha I) W = X^T Y
         d = X_f.shape[1]
         mu_x = X_f.mean(axis=0, keepdims=True)
         mu_y = Y_f.mean(axis=0, keepdims=True)
@@ -470,7 +470,7 @@ def fit_nested_linear_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, alphas=(1.0, 3.0
         mu_x, mu_y, W = params
         return (X_p - mu_x) @ W + mu_y
 
-    # Pick best alpha once on inner GroupKFold for dense matrices (~0.3s total!)
+    # Elige alpha una sola vez, con el GroupKFold interno
     best_alpha = 30.0
     gkf = GroupKFold(n_splits=5)
     inner_splits = list(gkf.split(np.arange(n_tr), groups=g_tr))
@@ -513,7 +513,7 @@ def fit_nested_linear_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, alphas=(1.0, 3.0
             pp = np.clip(P[:, 1:6], 0.0, 1.0)
             oof_p[ib_ok] = pp / np.maximum(pp.sum(axis=1, keepdims=True), 1e-6)
 
-    # Fit ONCE on full fold train for BOTH va and te
+    # Se ajusta una vez con todo el train del fold y se aplica a valid y test
     va_r = np.full(n_va, np.nan, dtype=np.float32)
     te_r = np.full(n_te, np.nan, dtype=np.float32)
     va_p = np.full((n_va, 5), np.nan, dtype=np.float32) if add_cls else None
@@ -563,7 +563,7 @@ def fit_nested_linear_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, alphas=(1.0, 3.0
 
 
 def fit_loro_knn_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, ks=(15, 50, 150), extra_vals=None):
-    """Leave-One-Rescuer-Out cosine kNN target & visual-attribute features (100% zero leakage, ~1s via BLAS!)."""
+    """Vecinos más cercanos por coseno sin mirar al mismo rescatista: objetivo y atributos visuales de los vecinos."""
     n_tr, n_va, n_te = M_tr.shape[0], M_va.shape[0], M_te.shape[0]
     ok_tr = np.isfinite(M_tr).all(axis=1)
     ok_va = np.isfinite(M_va).all(axis=1)
@@ -597,10 +597,10 @@ def fit_loro_knn_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, ks=(15, 50, 150), ext
         if len(idx_q) == 0:
             return res
         VQ = _l2(Q_raw[idx_q])
-        # Process in chunks of 1024 to keep RAM tiny
+        # Por bloques de 1024 filas, para usar poca memoria
         for s in range(0, len(idx_q), 1024):
             e = min(s + 1024, len(idx_q))
-            sims = VQ[s:e] @ V_ref.T  # (chunk, n_ref)
+            sims = VQ[s:e] @ V_ref.T  # (bloque, n_ref)
             if q_groups is not None:
                 qg = q_groups[idx_q[s:e]]
                 same = (qg[:, None] == g_ref[None, :])
@@ -610,7 +610,7 @@ def fit_loro_knn_oof(M_tr, y_tr, g_tr, M_va, M_te, prefix, ks=(15, 50, 150), ext
             ord_s = np.argsort(-top_sim, axis=1)
             top_idx = np.take_along_axis(top_idx, ord_s, axis=1)
             top_sim = np.take_along_axis(top_sim, ord_s, axis=1)
-            # Softmax-like temperature weights on cosine similarity
+            # Pesos según la similitud coseno, con temperatura
             w_all = np.exp((top_sim - top_sim[:, :1]) * 12.0)
             y_nb = y_ref[top_idx]
             sl = idx_q[s:e]
@@ -673,12 +673,12 @@ def build_fold_features(tr_idx, va_idx):
     Xva = X_train_base.iloc[va_idx].copy()
     Xte = X_test_base.copy()
 
-    # 1) In-fold category frequency & group aggregations
+    # 1) Frecuencias y promedios por grupo
     Xtr, Xva, Xte = add_fold_group_stats(Xtr, Xva, Xte)
 
     extra_tr, extra_va, extra_te = {}, {}, {}
 
-    # 2) Vision embeddings: SVD + Nested RidgeCV + Nested 5-class LogReg
+    # 2) Embeddings de imagen: SVD, Ridge anidado y regresión logística de 5 clases anidada
     n_svd_img = int(CONFIG.get("n_svd_img", 24))
     for vkey, (Vtr_all, Vte_all) in VISION_MATS.items():
         M_tr = Vtr_all.values[tr_idx]
@@ -687,14 +687,14 @@ def build_fold_features(tr_idx, va_idx):
         if vkey.endswith("_mean"):
             d_tr, d_va, d_te = add_svd_block(M_tr, M_va, M_te, n_svd_img, f"v_{vkey}")
             extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
-        # Nested linear probes on BOTH mean and first!
+        # Sondas lineales sobre el promedio y sobre la foto 1
         d_tr, d_va, d_te = fit_nested_linear_oof(
             M_tr, y_tr, g_tr, M_va, M_te, f"v_{vkey}",
             alphas=(3.0, 10.0, 30.0, 100.0, 300.0), add_cls=vkey.endswith("_mean"), C_cls=0.5
         )
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
 
-    # Combined multi-backbone linear probe + Leave-One-Rescuer-Out Cosine-kNN manifold features!
+    # Sonda conjunta sobre todos los modelos de imagen y, opcionalmente, vecinos más cercanos
     mean_keys = [k for k in VISION_MATS if k.endswith("_mean")]
     if len(mean_keys) >= 2:
         M_tr = np.hstack([np.nan_to_num(VISION_MATS[k][0].values[tr_idx], 0.0) for k in mean_keys])
@@ -706,11 +706,11 @@ def build_fold_features(tr_idx, va_idx):
         )
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
         if CONFIG.get("use_knn", False):
-            # LORO kNN on joint vision manifold (strictly masking same RescuerID!)
+            # Vecinos más cercanos sobre la imagen conjunta, sin mirar al mismo rescatista
             age_tr = np.log1p(train_raw["Age"].clip(lower=0).values[tr_idx])
             k_tr, k_va, k_te = fit_loro_knn_oof(M_tr, y_tr, g_tr, M_va, M_te, "v_joint", ks=(15, 50, 150), extra_vals=age_tr)
             extra_tr.update(k_tr); extra_va.update(k_va); extra_te.update(k_te)
-            # Also per-backbone LORO kNN on top vision & text embeddings
+            # Vecinos más cercanos por modelo de imagen y sobre el texto
             for k_single in mean_keys:
                 Vtr_s, Vte_s = VISION_MATS[k_single]
                 k_tr, k_va, k_te = fit_loro_knn_oof(Vtr_s.values[tr_idx], y_tr, g_tr, Vtr_s.values[va_idx], Vte_s.values, f"v_{k_single}", ks=(20, 80))
@@ -720,7 +720,7 @@ def build_fold_features(tr_idx, va_idx):
                 k_tr, k_va, k_te = fit_loro_knn_oof(Ttr_s.values[tr_idx], y_tr, g_tr, Ttr_s.values[va_idx], Tte_s.values, "t_bgem3_full", ks=(20, 80))
                 extra_tr.update(k_tr); extra_va.update(k_va); extra_te.update(k_te)
 
-    # 3) Dense Multilingual Text Embeddings (BGE-M3, BGE-M3-Full, E5-Large)
+    # 3) Embeddings de texto (BGE-M3, BGE-M3 sobre el perfil completo, E5-Large)
     n_svd_txt = int(CONFIG.get("n_svd_txt", 12))
     for tkey, (Ttr_all, Tte_all) in TEXT_MATS.items():
         M_tr = Ttr_all.values[tr_idx]
@@ -734,9 +734,9 @@ def build_fold_features(tr_idx, va_idx):
         )
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
 
-    # 4) Multi-View Sparse TF-IDF (Description word+char + Vision/Sentiment/Breed meta text)
+    # 4) TF-IDF de la descripción (palabras y caracteres) y de los textos de Vision, Sentiment, raza y nombre
     if CONFIG.get("use_tfidf", True):
-        # Word TF-IDF on Description
+        # TF-IDF de palabras de la descripción
         vec_w = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=30000, sublinear_tf=True, token_pattern=r"(?u)\b\w+\b")
         Mw_tr = vec_w.fit_transform(DESC_TR.iloc[tr_idx])
         Mw_va = vec_w.transform(DESC_TR.iloc[va_idx])
@@ -746,7 +746,7 @@ def build_fold_features(tr_idx, va_idx):
         d_tr, d_va, d_te = add_svd_block(Mw_tr, Mw_va, Mw_te, 16, "tfidf_desc_w")
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
 
-        # Char TF-IDF on Description (captures Malay/Chinese/typos/phone/RM!)
+        # TF-IDF de caracteres de la descripción (malayo, chino, errores de tipeo, teléfonos, precios en RM)
         vec_c = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=5, max_features=30000, sublinear_tf=True)
         Mc_tr = vec_c.fit_transform(DESC_TR.iloc[tr_idx])
         Mc_va = vec_c.transform(DESC_TR.iloc[va_idx])
@@ -754,7 +754,7 @@ def build_fold_features(tr_idx, va_idx):
         d_tr, d_va, d_te = fit_nested_linear_oof(Mc_tr, y_tr, g_tr, Mc_va, Mc_te, "tfidf_desc_c", alphas=(1.0, 3.0, 10.0, 30.0), add_cls=False)
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
 
-        # Word TF-IDF on Vision Labels + Sentiment Entities + Breed + Name
+        # TF-IDF de palabras de las etiquetas de Vision, entidades de Sentiment, raza y nombre
         vec_m = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=15000, sublinear_tf=True)
         Mm_tr = vec_m.fit_transform(META_TXT_TR.iloc[tr_idx])
         Mm_va = vec_m.transform(META_TXT_TR.iloc[va_idx])
@@ -764,7 +764,7 @@ def build_fold_features(tr_idx, va_idx):
         d_tr, d_va, d_te = add_svd_block(Mm_tr, Mm_va, Mm_te, 12, "tfidf_meta")
         extra_tr.update(d_tr); extra_va.update(d_va); extra_te.update(d_te)
 
-    # 5) Optional fine-tuned DeBERTa OOF (ONLY valid for exact 5-fold SGKF seed=42!)
+    # 5) Predicción fuera de fold de DeBERTa, opcional (solo vale con la misma partición de 5 folds, seed 42)
     if DEBERTA_TR_LIST and CONFIG.get("_allow_deberta_in_fold", False):
         for df_dtr, df_dte in zip(DEBERTA_TR_LIST, DEBERTA_TE_LIST):
             for c in df_dtr.columns:
@@ -778,7 +778,7 @@ def build_fold_features(tr_idx, va_idx):
     return Xtr, Xva, Xte
 
 
-# ------------------------------------------------------------------ Model Families
+# ------------------------------------------------------------------ Modelos
 def fit_predict_model(mname, Xtr, ytr, Xva, Xte, seeds):
     va_preds, te_preds = [], []
     if mname == "lgbm_rmse":
@@ -825,7 +825,7 @@ def fit_predict_model(mname, Xtr, ytr, Xva, Xte, seeds):
             va_preds.append((m.predict_proba(Xva) * ev_w).sum(axis=1))
             te_preds.append((m.predict_proba(Xte) * ev_w).sum(axis=1))
     elif mname == "lgbm_ordinal":
-        # Cumulative ordinal probabilities: E[y] = sum_{k=1..4} P(y >= k)
+        # Probabilidades ordinales acumuladas: E[y] = suma de P(y >= k) para k = 1..4
         for s in seeds:
             pv_sum = np.zeros(len(Xva), dtype=np.float64)
             pt_sum = np.zeros(len(Xte), dtype=np.float64)
@@ -973,7 +973,7 @@ def fit_predict_model(mname, Xtr, ytr, Xva, Xte, seeds):
         import torch
         import torch.nn as nn
         dev = "cuda" if torch.cuda.is_available() else "cpu"
-        # Convert to numeric matrix with QuantileTransformer (RankGauss) + StandardScaler
+        # Matriz numérica con QuantileTransformer (RankGauss) y StandardScaler
         def to_num(df_):
             out = df_.copy()
             for c in out.columns:
@@ -1027,7 +1027,7 @@ def fit_predict_model(mname, Xtr, ytr, Xva, Xte, seeds):
                 for k in range(0, len(X_tr_t), bs):
                     bi = perm[k:k + bs]
                     xb = X_tr_t[bi]
-                    # Gaussian feature noise + feature dropout for strong tabular regularization
+                    # Ruido gaussiano y dropout de columnas como regularización
                     xb = xb + 0.05 * torch.randn_like(xb)
                     r, o = net(xb)
                     loss = 0.6 * mse(r, y_tr_t[bi].float()) + 0.4 * bce(o, y_ord_t[bi])
@@ -1048,7 +1048,7 @@ def fit_predict_model(mname, Xtr, ytr, Xva, Xte, seeds):
     return np.mean(va_preds, axis=0), np.mean(te_preds, axis=0)
 
 
-# ------------------------------------------------------------------ Thresholding & Metrics
+# ------------------------------------------------------------------ Cortes y métricas
 def cortes_cuantiles(p, y):
     props = pd.Series(y).value_counts(normalize=True).sort_index().reindex(range(5), fill_value=0).values
     return np.quantile(p, np.cumsum(props)[:-1])
@@ -1065,7 +1065,7 @@ def opt_rounder_fit(p_tr, y_tr):
 
 
 def eval_cv_preds(oof_dict, test_dict, splits, y_series):
-    """Evaluate each model + weighted blend + rank average on 5-fold SGKF."""
+    """Evalúa cada modelo, la mezcla con pesos y la mezcla de rankings en los 5 folds."""
     y_arr = y_series.values
     summary = {}
     for mname, oof in oof_dict.items():
@@ -1089,11 +1089,11 @@ def eval_cv_preds(oof_dict, test_dict, splits, y_series):
         weights = {mnames[0]: 1.0}
         return summary, best_oof, best_test, weights, "single"
 
-    # Out-of-fold Ridge/NNLS optimal weights (nested per fold so CV of blend is 100% honest!)
+    # Pesos de la mezcla (Ridge/NNLS) ajustados fuera de fold, para que el CV de la mezcla no sea optimista
     M_oof = np.column_stack([oof_dict[m] for m in mnames])
     M_test = np.column_stack([test_dict[m] for m in mnames])
 
-    # 1) Nested non-negative convex blend (raw scale)
+    # 1) Mezcla convexa con pesos no negativos (escala original)
     blend_oof = np.zeros(len(y_arr), dtype=np.float64)
     w_folds = []
     for tr_i, va_i in splits:
@@ -1110,13 +1110,13 @@ def eval_cv_preds(oof_dict, test_dict, splits, y_series):
     w_mean = w_mean / w_mean.sum()
     blend_test = M_test @ w_mean
 
-    # 2) Rank-averaged blend using the same non-negative weights (1st place Wodori trick!)
+    # 2) Mezcla de rankings con los mismos pesos
     R_oof = np.column_stack([rankdata(oof_dict[m]) / len(y_arr) for m in mnames])
     R_test = np.column_stack([rankdata(test_dict[m]) / len(M_test) for m in mnames])
     rank_oof = R_oof @ w_mean
     rank_test = R_test @ w_mean
 
-    # 3) Equal-weight blend
+    # 3) Mezcla con pesos iguales
     eq_oof = M_oof.mean(axis=1)
     eq_test = M_test.mean(axis=1)
 
@@ -1134,7 +1134,7 @@ def eval_cv_preds(oof_dict, test_dict, splits, y_series):
     return summary, best_oof, best_test, weights, best_name
 
 
-# ------------------------------------------------------------------ Run Exact 5-Fold StratifiedGroupKFold (seed=42)
+# ------------------------------------------------------------------ Entrenamiento con StratifiedGroupKFold(5), seed 42
 MODELS = CONFIG.get("models", ["lgbm_rmse"])
 SEEDS = CONFIG.get("seeds", [42, 100, 2024])
 
@@ -1162,14 +1162,14 @@ for fi, (tr_i, va_i) in enumerate(splits_5):
 print("\n=== 5-Fold StratifiedGroupKFold Summary ===", flush=True)
 summary_5, best_oof_5, best_test_5, weights_5, best_ens_name = eval_cv_preds(oof_5, test_5, splits_5, y_all)
 
-# Also check OOF Nelder-Mead OptimizedRounder vs Quantile Matching on the exact 5-fold splits!
+# Comparación: cortes optimizados con Nelder-Mead contra cortes por cuantiles, en los mismos folds
 qwk_nm_folds = []
 for tr_i, va_i in splits_5:
     th_nm = opt_rounder_fit(best_oof_5[tr_i], y_all.values[tr_i])
     qwk_nm_folds.append(cohen_kappa_score(y_all.values[va_i], np.digitize(best_oof_5[va_i], th_nm), weights="quadratic"))
 print(f"  [opt_rounder_nm ] QWK={np.mean(qwk_nm_folds):.4f} +/- {np.std(qwk_nm_folds, ddof=1):.4f} | folds={[round(x, 4) for x in qwk_nm_folds]}", flush=True)
 
-# Optional: Train 10-fold StratifiedGroupKFold for stronger final submission (more training data per fold + 2x bagging!)
+# Opcional: 10 folds para la submission (más datos de entrenamiento por fold)
 N_SUB = int(CONFIG.get("n_folds_sub", 5))
 if N_SUB > 5 and not DEBERTA_TR_LIST:
     print(f"\n=== Training {N_SUB}-fold StratifiedGroupKFold for final submission ===", flush=True)
@@ -1190,13 +1190,13 @@ if N_SUB > 5 and not DEBERTA_TR_LIST:
         gc.collect()
     print(f"\n=== {N_SUB}-Fold StratifiedGroupKFold Summary ===", flush=True)
     summary_sub, best_oof_sub, best_test_sub, weights_sub, best_ens_sub = eval_cv_preds(oof_sub, test_sub, splits_sub, y_all)
-    # Blend 5-fold (seed 42) + 10-fold (seed 2026) test predictions in rank space for ultimate variance reduction!
+    # Mezcla en rankings las predicciones de test de 5 folds (seed 42) y de 10 folds (seed 2026)
     final_cont = 0.4 * (rankdata(best_test_5) / len(test_raw)) + 0.6 * (rankdata(best_test_sub) / len(test_raw))
 else:
     summary_sub = None
     final_cont = best_test_5
 
-# Final discrete submission via train-histogram quantile matching (proven most robust on Private LB by 5th & 13th place + EXP-017..035)
+# Submission: cortes por cuantiles según la proporción de cada clase en train
 final_preds = pd.Series(
     np.digitize(final_cont, cortes_cuantiles(final_cont, y_all)),
     index=test_raw.index,
@@ -1204,7 +1204,7 @@ final_preds = pd.Series(
 ).astype(int)
 final_preds.to_csv(f"{OUT}/submission.csv")
 
-# Save OOF & test continuous predictions for downstream stacking!
+# Guarda las predicciones continuas fuera de fold y de test
 oof_save = pd.DataFrame({m: oof_5[m] for m in MODELS}, index=train_raw.index, dtype="float32")
 test_save = pd.DataFrame({m: test_5[m] for m in MODELS}, index=test_raw.index, dtype="float32")
 oof_save["best_ens"] = best_oof_5.astype("float32")

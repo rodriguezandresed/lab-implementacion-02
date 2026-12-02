@@ -1,8 +1,8 @@
-# Kernel GPU de preprocesamiento de TEXTO SOTA multilingue (Ingles + Malayo + Chino):
-# 1) BAAI/bge-m3 (1024 dims) sobre Description sola -> txt_emb_bgem3_{train,test}.parquet
-# 2) BAAI/bge-m3 (1024 dims) sobre perfil completo serializado (raza, edad, salud, estado, nombre, descripcion)
+# Preprocesamiento de texto en GPU, multilingüe (inglés, malayo y chino):
+# 1) BAAI/bge-m3 (1024) sobre Description -> txt_emb_bgem3_{train,test}.parquet
+# 2) BAAI/bge-m3 (1024) sobre el perfil completo (raza, edad, salud, estado, nombre, descripción)
 #    -> txt_emb_bgem3_full_{train,test}.parquet
-# 3) intfloat/multilingual-e5-large (1024 dims) sobre Description -> txt_emb_e5l_{train,test}.parquet
+# 3) intfloat/multilingual-e5-large (1024) sobre Description -> txt_emb_e5l_{train,test}.parquet
 import glob, os, time
 import numpy as np
 import pandas as pd
@@ -94,19 +94,19 @@ def encode_series(model_name, series, prefix="", pooling="cls", max_len=512, bat
     return emb
 
 
-# 1) BGE-M3 on Description
+# 1) BGE-M3 sobre la descripción
 e_bge = encode_series("BAAI/bge-m3", desc, prefix="", pooling="cls", max_len=512, batch_size=64, skip_empty=True)
 e_bge.loc[train.index].to_parquet(f"{OUT}/txt_emb_bgem3_train.parquet")
 e_bge.loc[test.index].to_parquet(f"{OUT}/txt_emb_bgem3_test.parquet")
 del e_bge
 
-# 2) BGE-M3 on full serialized profile
+# 2) BGE-M3 sobre el perfil completo
 e_bge_full = encode_series("BAAI/bge-m3", full_text, prefix="", pooling="cls", max_len=512, batch_size=64, skip_empty=False)
 e_bge_full.loc[train.index].to_parquet(f"{OUT}/txt_emb_bgem3_full_train.parquet")
 e_bge_full.loc[test.index].to_parquet(f"{OUT}/txt_emb_bgem3_full_test.parquet")
 del e_bge_full
 
-# 3) multilingual-e5-large on Description
+# 3) multilingual-e5-large sobre la descripción
 e_e5l = encode_series("intfloat/multilingual-e5-large", desc, prefix="query: ", pooling="mean", max_len=512, batch_size=64, skip_empty=True)
 e_e5l.loc[train.index].to_parquet(f"{OUT}/txt_emb_e5l_train.parquet")
 e_e5l.loc[test.index].to_parquet(f"{OUT}/txt_emb_e5l_test.parquet")

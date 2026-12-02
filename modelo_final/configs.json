@@ -7,11 +7,18 @@
  ],
  "preprocesamientos": [
   {
+   "nombre": "examen-lab-ii-preprocesado-texto",
+   "codigo": "prep_emociones.py",
+   "config": {},
+   "gpu": true,
+   "que": "Calcula 7 emociones de la descripción (anger, disgust, fear, joy, neutral, sadness, surprise) con el modelo `j-hartmann/emotion-english-distilroberta-base`. Es el mismo preprocesamiento que dio la cátedra."
+  },
+  {
    "nombre": "examen-lab-ii-preprocesado-stats-v2",
    "codigo": "prep_stats_v2.py",
    "config": {},
    "gpu": false,
-   "que": "Calidad de **todas** las fotos (nitidez, brillo, contraste, tamaño, con OpenCV), 29 estadísticas de `Description` (largo, idioma, urgencia, contacto, precio) y los JSON completos de Google Vision (etiquetas, colores, recortes) y Google Natural Language (sentimiento por oración, entidades). Corre en CPU."
+   "que": "Saca estadísticas de calidad de todas las fotos (nitidez, brillo, contraste, tamaño), 29 estadísticas de la descripción y los datos de los JSON de Google Vision y Google Natural Language. Corre en CPU."
   },
   {
    "nombre": "examen-lab-ii-preprocesado-dinov2-l",
@@ -21,7 +28,7 @@
     "max_fotos": 0
    },
    "gpu": true,
-   "que": "Embeddings de **DINOv2-Large** (1024 números por foto) sobre todas las fotos de cada mascota: la foto 1, el promedio normalizado del álbum y estadísticas de qué tan variadas son las fotos."
+   "que": "Pasa todas las fotos de cada mascota por DINOv2-Large y guarda el embedding de la primera foto, el promedio del álbum y algunas medidas de cuánto varían las fotos entre sí."
   },
   {
    "nombre": "examen-lab-ii-preprocesado-siglip-so400m",
@@ -31,14 +38,14 @@
     "max_fotos": 8
    },
    "gpu": true,
-   "que": "Embeddings de **SigLIP-SO400M** (1152 números por foto, imágenes de 384×384) sobre hasta 8 fotos por mascota, más 12 preguntas visuales de sí/no (tierno, cachorro, en jaula, borrosa, con una persona…) y la similitud entre la foto y la descripción."
+   "que": "Pasa hasta 8 fotos por mascota por SigLIP-SO400M. Además de los embeddings, le hace 12 preguntas a cada foto (si el animal parece tierno, si es cachorro, si está en una jaula, si la foto está borrosa, etc.) y mide cuánto se parece la foto a la descripción."
   },
   {
    "nombre": "examen-lab-ii-preprocesado-texto-sota",
    "codigo": "prep_text.py",
    "config": {},
    "gpu": true,
-   "que": "Embeddings de texto multilingües: **BGE-M3** sobre `Description` y sobre el perfil completo de la mascota escrito como texto, y **multilingual-e5-large** sobre `Description`. 1024 números cada uno; entienden inglés, malayo y chino sin traducir."
+   "que": "Calcula embeddings de la descripción con BGE-M3 y con multilingual-e5-large, y otro con BGE-M3 sobre el perfil completo de la mascota (raza, edad, salud, tarifa y descripción juntos). Los dos modelos entienden inglés, malayo y chino."
   },
   {
    "nombre": "examen-lab-ii-preprocesado-clip-l14",
@@ -48,7 +55,7 @@
     "solo_primera": false
    },
    "gpu": true,
-   "que": "Embeddings de **CLIP ViT-L/14** (768 números por foto): la foto 1 y el promedio normalizado de todas las fotos. Es la imagen que ganó en EXP-040 y que, sumada al motor, dio la mejora de EXP-059."
+   "que": "Pasa todas las fotos por CLIP ViT-L/14 y guarda el embedding de la primera foto y el promedio del álbum."
   },
   {
    "nombre": "examen-lab-ii-preprocesado-dinov2-s",
@@ -58,14 +65,14 @@
     "solo_primera": false
    },
    "gpu": true,
-   "que": "Embeddings de **DINOv2-Small** (384 números por foto): la foto 1 y el promedio normalizado de todas las fotos. Junto con CLIP-L/14 es el aporte del PR #3 (EXP-049)."
+   "que": "Pasa todas las fotos por DINOv2-Small y guarda el embedding de la primera foto y el promedio del álbum."
   }
  ],
  "modelo": {
   "nombre": "examen-lab-ii-modelo-final",
   "codigo": "sota_engine.py",
   "config": {
-   "exp": "EXP-037 + CLIP-L/14 + DINOv2-S (EXP-059)",
+   "exp": "EXP-059",
    "vision_models": [
     "dinov2-l",
     "siglip-so400m",
@@ -102,7 +109,7 @@
   },
   "gpu": false,
   "fuentes": [
-   "nickel/examen-lab-ii-preprocesado-texto",
+   "rodriguezandresed/examen-lab-ii-preprocesado-texto",
    "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
    "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-l",
    "rodriguezandresed/examen-lab-ii-preprocesado-siglip-so400m",
@@ -110,6 +117,6 @@
    "rodriguezandresed/examen-lab-ii-preprocesado-clip-l14",
    "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-s"
   ],
-  "que": "**El modelo final (EXP-059).** Motor de árboles del PR #2 con la configuración exacta de EXP-052, más las fotos de CLIP-L/14 y DINOv2-S del PR #3. Arma ~400 columnas (tabulares, JSON, emociones, estadísticas, SVD y sondas lineales de cada embedding de imagen y texto, TF-IDF), entrena 6 modelos de árboles × 2 seeds (LightGBM, XGBoost, CatBoost) con `StratifiedGroupKFold(5)` por `RescuerID`, los mezcla y corta en clases 0 a 4 con cortes por cuantiles. **CV 0.5002 ± 0.0222, private 0.49070**, el mejor resultado del proyecto."
+  "que": "Entrena el modelo final. Arma unas 400 columnas con los datos de la competencia y los 7 preprocesamientos, entrena 6 modelos de árboles (LightGBM, XGBoost y CatBoost) con 2 semillas y los combina. Valida con `StratifiedGroupKFold` de 5 folds agrupado por `RescuerID`, y corta la predicción en las clases 0 a 4 respetando la proporción de cada clase en train. CV 0.5002, private 0.49070."
  }
 }

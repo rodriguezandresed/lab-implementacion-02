@@ -12,7 +12,7 @@
   "petfinder-adoption-prediction"
  ],
  "kernel_sources": [
-  "nickel/examen-lab-ii-preprocesado-texto",
+  "rodriguezandresed/examen-lab-ii-preprocesado-texto",
   "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
   "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-l",
   "rodriguezandresed/examen-lab-ii-preprocesado-siglip-so400m",

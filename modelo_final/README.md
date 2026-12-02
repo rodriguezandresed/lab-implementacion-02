@@ -16,37 +16,38 @@
 El motor de árboles del PR #2 (`orquestador/kernels/sota_engine.py`) con la configuración exacta de su EXP-052, más las fotos de CLIP-L/14 y DINOv2-S del PR #3. Agregar esas dos fuentes de imagen mejoró los 5 folds y los 6 modelos por separado (+0.0044 de CV), y con un solo kernel supera al stack de 50 modelos.
 
 En resumen, el modelo:
-1. Junta ~400 columnas: tabulares (edad, tarifa, razas, colores, perfil del rescatista contado dentro de cada dataset), datos de cada estado de Malasia, los JSON de Google Vision y Natural Language, las 7 emociones de la cátedra, estadísticas de fotos y texto.
+1. Junta ~400 columnas: tabulares (edad, tarifa, razas, colores, perfil del rescatista contado dentro de cada dataset), datos de cada estado de Malasia, los JSON de Google Vision y Natural Language, las 7 emociones de la descripción, estadísticas de fotos y texto.
 2. Para cada embedding (4 modelos de imagen, 3 de texto) agrega un SVD y sondas lineales (Ridge) entrenadas solo con el train de cada fold, anidadas por `RescuerID` para no filtrar el objetivo. Suma TF-IDF de la descripción y de los JSON.
 3. Entrena 6 modelos de árboles × 2 seeds (LightGBM en regresión, regresión profunda, Huber y multiclase con valor esperado; XGBoost; CatBoost) y los mezcla.
 4. Corta la predicción en clases 0 a 4 con cortes por cuantiles (EXP-009): cada clase recibe su proporción del train.
 
 Validación: `StratifiedGroupKFold(5, shuffle=True, random_state=42)` agrupada por `RescuerID`. El detalle del experimento está en `experiments/EXP-059/` y su historia en `docs/LEDGER.md`.
 
-## Las 7 notebooks
+## Las 8 notebooks
 
-Cada carpeta tiene la notebook (`.ipynb`, con encabezado en castellano, la configuración exacta y notas por sección) y su `kernel-metadata.json` para Kaggle.
+Cada carpeta tiene la notebook y su `kernel-metadata.json` para Kaggle.
 
 | Etapa | Notebook | Qué calcula | Hardware |
 |---|---|---|---|
+| 1 | `examen-lab-ii-preprocesado-texto` | Las 7 emociones de la descripción (el preprocesamiento de la cátedra) | GPU |
 | 1 | `examen-lab-ii-preprocesado-stats-v2` | Calidad de todas las fotos, 29 estadísticas del texto, JSON de Google Vision y Natural Language | CPU |
 | 1 | `examen-lab-ii-preprocesado-dinov2-l` | DINOv2-Large, todas las fotos | GPU |
 | 1 | `examen-lab-ii-preprocesado-siglip-so400m` | SigLIP-SO400M, hasta 8 fotos, 12 preguntas visuales, similitud foto-texto | GPU |
 | 1 | `examen-lab-ii-preprocesado-texto-sota` | BGE-M3 (descripción y perfil completo) y multilingual-e5-large | GPU |
 | 1 | `examen-lab-ii-preprocesado-clip-l14` | CLIP ViT-L/14, foto 1 y promedio de todas las fotos | GPU |
 | 1 | `examen-lab-ii-preprocesado-dinov2-s` | DINOv2-Small, foto 1 y promedio de todas las fotos | GPU |
-| 2 | `examen-lab-ii-modelo-final` | El modelo: lee las 6 salidas y las emociones de `nickel/examen-lab-ii-preprocesado-texto` | CPU, sin internet |
+| 2 | `examen-lab-ii-modelo-final` | El modelo: lee las salidas de los 7 preprocesamientos | CPU, sin internet |
 
 ## Cómo publicarlo en Kaggle
 
 Desde la raíz del lab, con `~/.kaggle/kaggle.json` configurado:
 
 ```
-python modelo_final/publicar.py --subir preprocesamiento   # 1) los 6 preprocesamientos
-python modelo_final/publicar.py --subir modelo             # 2) cuando los 6 terminaron: el modelo y su submission
+python modelo_final/publicar.py --subir preprocesamiento   # 1) los 7 preprocesamientos
+python modelo_final/publicar.py --subir modelo             # 2) cuando los 7 terminaron: el modelo y su submission
 ```
 
-Kaggle no encadena notebooks: el modelo solo puede subirse cuando sus 6 entradas terminaron. Kaggle además deja correr 2 notebooks con GPU a la vez, así que el paso 1 sube los dos más largos primero y espera lugar para los demás. Los dos comandos se pueden repetir: lo que ya está corriendo o terminó no se vuelve a subir.
+Kaggle no encadena notebooks: el modelo solo puede subirse cuando sus 7 entradas terminaron. Kaggle además deja correr 2 notebooks con GPU a la vez, así que el paso 1 sube los dos más largos primero y espera lugar para los demás. Los dos comandos se pueden repetir: lo que ya está corriendo o terminó no se vuelve a subir.
 
 `python modelo_final/publicar.py` sin opciones vuelve a generar las notebooks a partir del código de `orquestador/kernels/` y de la configuración de `experiments/EXP-059/correr.py`.
 
@@ -54,5 +55,12 @@ Kaggle no encadena notebooks: el modelo solo puede subirse cuando sus 6 entradas
 
 - Motor, preprocesamientos de DINOv2-L, SigLIP, texto y estadísticas: PR #2 (`orquestador/kernels/`, configuración en `orquestador/configs_exp058.json`).
 - Fotos CLIP-L/14 y DINOv2-S: PR #3 (EXP-049) y la línea de un solo modelo (EXP-040), con `orquestador/kernels/prep.py`.
-- Emociones de la descripción: kernel público de la cátedra, `nickel/examen-lab-ii-preprocesado-texto`.
+- Emociones de la descripción: el preprocesamiento de la cátedra, en la copia del equipo (`preprocesado/texto/`, ahora `orquestador/kernels/prep_emociones.py`).
 - Cortes por cuantiles: EXP-009.
+
+### Ideas tomadas de soluciones publicadas
+
+Algunas columnas del motor siguen ideas que los participantes de la competencia original (2019) publicaron al terminar:
+la interacción entre descripción en malayo y perro (13.º puesto), los tramos de cantidad de publicaciones del rescatista
+(5.º puesto), los promedios por grupo con diferencias y cocientes, y la mezcla por rankings (1.º puesto). Los cortes por
+cuantiles también aparecen en esas soluciones; en este proyecto se probaron por separado en EXP-009.

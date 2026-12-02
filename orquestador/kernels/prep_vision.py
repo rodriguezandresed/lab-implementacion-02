@@ -1,9 +1,9 @@
-# Kernel GPU de preprocesamiento de IMAGEN (DINOv2-Large, DINOv2-Small, SigLIP-SO400M, EVA02, etc.)
+# Preprocesamiento de imágenes en GPU (DINOv2-Large, DINOv2-Small, SigLIP-SO400M, etc.)
 # Genera:
-#   - img_<modelo>_first_{train,test}.parquet (embedding L2-norm de foto 1)
-#   - img_<modelo>_mean_{train,test}.parquet  (promedio L2-renormalizado de todas las fotos)
-#   - img_<modelo>_extra_{train,test}.parquet (diversidad intra-mascota: norm_of_mean, cos_first_mean, std, n_imgs)
-# Si es SigLIP: ademas calcula 12 prompts zero-shot visuales + similitud coseno imagen-descripcion!
+#   - img_<modelo>_first_{train,test}.parquet (embedding normalizado de la foto 1)
+#   - img_<modelo>_mean_{train,test}.parquet  (promedio normalizado de todas las fotos)
+#   - img_<modelo>_extra_{train,test}.parquet (diversidad de las fotos de cada mascota)
+# Con SigLIP también calcula 12 preguntas visuales y la similitud entre imagen y descripción.
 import glob, os, time
 import numpy as np
 import pandas as pd
@@ -94,7 +94,7 @@ class Fotos(torch.utils.data.Dataset):
 
 def extra_stats(f_df, V, idx):
     """Calcula diversidad visual intra-mascota a partir de embeddings L2-normalizados."""
-    # Agrupar por PetID usando indices consecutivos
+    # Agrupar por PetID usando índices consecutivos
     order = np.argsort(f_df["PetID"].values, kind="mergesort")
     pets = f_df["PetID"].values[order]
     ns = f_df["n"].values[order]
@@ -121,7 +121,7 @@ def extra_stats(f_df, V, idx):
     return pd.DataFrame(rows).set_index("PetID").reindex(idx).astype("float32")
 
 
-# If SigLIP, precompute text embeddings for 12 visual aesthetic/context prompts + pet descriptions
+# Con SigLIP: embeddings de texto de las 12 preguntas visuales y de las descripciones
 if IS_SIGLIP:
     PARES = {
         "siglip_cute": ("a photo of a very cute, adorable, photogenic pet", "an ordinary, unattractive photo of a pet"),
@@ -173,7 +173,7 @@ for parte, df_meta in (("train", train), ("test", test)):
     primera.to_parquet(f"{OUT}/img_{MODELO}_first_{parte}.parquet")
 
     media = todo.groupby("PetID")[cols].mean()
-    # L2 re-normalize mean embeddings for cleaner cosine geometry
+    # Se vuelve a normalizar el promedio
     norms = np.linalg.norm(media.values, axis=1, keepdims=True)
     media_norm = pd.DataFrame(media.values / np.maximum(norms, 1e-8), index=media.index, columns=cols, dtype="float32")
     media_norm.to_parquet(f"{OUT}/img_{MODELO}_mean_{parte}.parquet")
@@ -182,19 +182,19 @@ for parte, df_meta in (("train", train), ("test", test)):
     ex.to_parquet(f"{OUT}/img_{MODELO}_extra_{parte}.parquet")
 
     if IS_SIGLIP:
-        # 1) Zero-shot visual scores on mean embedding & photo 1
+        # 1) Preguntas visuales sobre el promedio y sobre la foto 1
         with torch.no_grad():
             V_mean_t = torch.tensor(media_norm.values, device=dev)
-            sims = (V_mean_t @ prompt_emb.T) * logit_scale + logit_bias  # (N_pets, 24)
-            # Pairwise softmax probability for each prompt pair
+            sims = (V_mean_t @ prompt_emb.T) * logit_scale + logit_bias  # (mascotas, 24)
+            # Probabilidad de cada par de frases (softmax entre las dos)
             probs = torch.softmax(sims.view(len(media_norm), len(PARES), 2), dim=-1)[:, :, 0].cpu().numpy()
-            # Also raw sigmoid of positive prompt
+            # También la sigmoide de la frase positiva
             sigs = torch.sigmoid(sims.view(len(media_norm), len(PARES), 2)[:, :, 0]).cpu().numpy()
         zs_df = pd.DataFrame(probs, index=media_norm.index, columns=list(PARES.keys()), dtype="float32")
         for j, k_name in enumerate(PARES.keys()):
             zs_df[f"{k_name}_sig"] = sigs[:, j].astype("float32")
 
-        # 2) Image-Text alignment between pet's description and its photo embedding
+        # 2) Similitud entre la descripción y la foto
         descs = df_meta["Description"].fillna("").astype(str).str.strip()
         txt_vecs = []
         with torch.no_grad():

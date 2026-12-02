@@ -1,5 +1,5 @@
-# Kernel de preprocesamiento CPU: stats completas de TODAS las fotos, texto enriquecido,
-# metadata completa de Google Vision (todas las fotos) y sentiment completo de Google NL.
+# Preprocesamiento en CPU: calidad de todas las fotos, estadísticas del texto
+# y los JSON de Google Vision (todas las fotos) y de Google Natural Language.
 import glob, json, os, re, time
 from collections import Counter
 import cv2
@@ -24,7 +24,7 @@ train = pd.read_csv(f"{D}/train/train.csv").set_index("PetID")
 test = pd.read_csv(f"{D}/test/test.csv").set_index("PetID")
 
 
-# ------------------------------------------------------------------ 1. All-photo image quality stats
+# ------------------------------------------------------------------ 1. Calidad de todas las fotos
 def foto_stats(path):
     try:
         fsize = os.path.getsize(path)
@@ -37,12 +37,12 @@ def foto_stats(path):
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
     lap = float(cv2.Laplacian(g, cv2.CV_64F).var())
-    # Hasler & Susstrunk colorfulness metric
+    # Colorido (métrica de Hasler y Süsstrunk)
     b, gr, r = im[:, :, 0].astype(np.float32), im[:, :, 1].astype(np.float32), im[:, :, 2].astype(np.float32)
     rg = r - gr
     yb = 0.5 * (r + gr) - b
     colorfulness = float(np.sqrt(rg.var() + yb.var()) + 0.3 * np.sqrt(rg.mean() ** 2 + yb.mean() ** 2))
-    # Edge density (fraction of strong Sobel pixels)
+    # Densidad de bordes (fracción de píxeles con borde fuerte según Sobel)
     gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
     edge_mean = float(np.hypot(gx, gy).mean())
@@ -76,7 +76,7 @@ for parte, idx in (("train", train.index), ("test", test.index)):
         if k % 15000 == 0:
             print(f"img_stats {parte}: {k}/{len(fs)} ({time.time() - t0:.0f}s)", flush=True)
     df_img = pd.DataFrame(rows)
-    # Photo 1 (exact EXP-019 names + new photo-1 quality features)
+    # Foto 1 (mismos nombres que en EXP-019, más columnas nuevas)
     p1 = df_img[df_img["n"] == 1].set_index("PetID")
     out_img = pd.DataFrame(index=idx)
     out_img["img_nitidez"] = p1["nitidez"].reindex(idx)
@@ -91,7 +91,7 @@ for parte, idx in (("train", train.index), ("test", test.index)):
     out_img["img_p1_colorfulness"] = p1["colorfulness"].reindex(idx)
     out_img["img_p1_edge_mean"] = p1["edge_mean"].reindex(idx)
 
-    # All-photo aggregations
+    # Agregados sobre todas las fotos
     grp = df_img.groupby("PetID")
     out_img["img_n_files"] = grp["n"].count().reindex(idx).fillna(0).astype("float32")
     for col in ("nitidez", "brillo", "contraste", "ancho", "alto", "aspecto", "area", "fsize", "sat_mean", "colorfulness", "edge_mean"):
@@ -101,14 +101,14 @@ for parte, idx in (("train", train.index), ("test", test.index)):
         out_img[f"img_all_{col}_min"] = grp[col].min().reindex(idx)
     out_img = out_img.astype("float32")
     out_img.to_parquet(f"{OUT}/img_stats_v2_{parte}.parquet")
-    # Also save exact EXP-019 subset for backward compatibility with modelo.py
+    # Subconjunto con los nombres de EXP-019, por compatibilidad
     out_img[["img_nitidez", "img_brillo", "img_contraste", "img_ancho", "img_alto", "img_aspecto"]].to_parquet(
         f"{OUT}/img_stats_{parte}.parquet"
     )
     print(f"img_stats_v2 {parte}: {out_img.shape} ({time.time() - t0:.0f}s)", flush=True)
 
 
-# ------------------------------------------------------------------ 2. Rich text stats
+# ------------------------------------------------------------------ 2. Estadísticas del texto
 MALAYO = {
     "dan", "yang", "untuk", "ini", "itu", "boleh", "tidak", "saya", "dia", "ada", "sangat", "anak",
     "kucing", "anjing", "dengan", "nak", "jantan", "betina", "sudah", "sihat", "comel", "manja", "akan",
@@ -123,7 +123,7 @@ def texto_stats(t):
     ws = t.split()
     tl = t.lower()
     return {
-        # Exact EXP-019 8 columns
+        # Las 8 columnas de EXP-019
         "txt_largo": float(len(t)),
         "txt_palabras": float(len(ws)),
         "txt_frac_chino": len(re.findall(r"[\u4e00-\u9fff]", t)) / len(t) if t else np.nan,
@@ -132,7 +132,7 @@ def texto_stats(t):
         "txt_exclamaciones": float(t.count("!")),
         "txt_telefono": float(bool(re.search(r"\d{2,4}[\s-]?\d{3,4}[\s-]?\d{3,4}", t))),
         "txt_precio": float(bool(re.search(r"\b(rm\s?\d+|fee|fees|ringgit)\b|\$\s?\d+", t, re.I))),
-        # New rich domain/structural text stats
+        # Columnas nuevas sobre el contenido y la estructura del texto
         "txt_vacia": float(len(t) == 0),
         "txt_digitos": float(digitos),
         "txt_frac_digitos": digitos / len(t) if t else np.nan,
@@ -168,7 +168,7 @@ st.loc[test.index, exp019_cols].to_parquet(f"{OUT}/txt_stats_test.parquet")
 print(f"txt_stats_v2: {st.shape} ({time.time() - t0:.0f}s)", flush=True)
 
 
-# ------------------------------------------------------------------ 3. Google NL Sentiment JSON (full)
+# ------------------------------------------------------------------ 3. JSON de Google Natural Language
 def parse_sentiment_dir(folder, idx):
     rows = []
     ent_texts = []
@@ -233,7 +233,7 @@ for parte, idx in (("train", train.index), ("test", test.index)):
     print(f"sentiment {parte}: {s_num.shape} ({time.time() - t0:.0f}s)", flush=True)
 
 
-# ------------------------------------------------------------------ 4. Google Vision Metadata JSON (ALL photos!)
+# ------------------------------------------------------------------ 4. JSON de Google Vision (todas las fotos)
 def parse_metadata_dir(folder, idx):
     files_by_pet = {}
     for fn in os.listdir(folder):
