@@ -97,6 +97,7 @@ Todos validados estrictamente en `StratifiedGroupKFold(5)` por `RescuerID` (seed
 - [ ] Opcionales ya cacheados en Kaggle (`mmaceoaustral`) para una futura iteración si se retoma: embeddings `lab2-prep-siglip2` (`SigLIP2-SO400M`) y fine-tune E2E `lab2-ft-swin-e2e` (`Swin-Base`).
 - [ ] Revisión al integrar el PR #2 (2026-12-01). Entró como EXP-049 a 057 y se renumeró a EXP-050 a 058 porque EXP-049 ya era el PR #3. Pendiente:
   - No tienen carpeta `experiments/EXP-0xx/` con spec; el código está en `orquestador/kernels/` y los kernels en la cuenta `mmaceoaustral`.
+  - [x] Configs exactas publicadas después del merge (commit `6e7fe90` del fork, integrado el 2026-12-02 y renumerado): `orquestador/configs_exp058.json` (los 17 kernels con su `CONFIG`, `kernel_sources`, GPU e internet), `orquestador/REPLICAR_EXP058.md`, `orquestador/replicar_exp058.py` (exporta las notebooks para otra cuenta) y `experiments/EXP-058/` (notebook del stack y de EXP-056 sola). Siguen faltando las specs de EXP-050 a 057.
   - EXP-050 cambia muchas cosas juntas (imagen, 3 modelos de texto, TF-IDF, JSON de Google, features tabulares): no es una hipótesis por experimento.
   - EXP-050 da delta +0.0357 sobre EXP-040 y se aceptó sin frenar (la regla pide frenar y revisar si delta > +0.02).
   - El CV de los stacks (057, 058) elige pesos y método de cortes sobre las mismas predicciones OOF que informa: es optimista. El private sí es independiente.
