@@ -6,7 +6,7 @@ LOG=modelo_final/subida_modelo.log
 until python -u modelo_final/publicar.py --subir modelo >> "$LOG" 2>&1; do
     # el último mensaje lista el estado de cada preprocesamiento: si alguno falló en Kaggle, se frena
     # y si el que falló es el modelo, el mensaje es "terminó en error": tampoco se reintenta
-    if tail -1 "$LOG" | grep -q "'error'\|'cancel'\|en error|en cancel"; then
+    if tail -1 "$LOG" | grep -q "'error'\|'cancel'\|en error\|en cancel"; then
         echo "una notebook falló en Kaggle: ver $LOG" | tee -a "$LOG"
         exit 1
     fi
