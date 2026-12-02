@@ -157,7 +157,7 @@ def notebook(k, entradas=""):
 
 def meta(k, fuentes):
     return {"id": f"{USER}/{k['nombre']}", "title": k["nombre"], "code_file": f"{k['nombre']}.ipynb", "language": "python",
-            "kernel_type": "notebook", "is_private": True, "enable_gpu": k["gpu"], "enable_internet": k["gpu"],
+            "kernel_type": "notebook", "is_private": False, "enable_gpu": k["gpu"], "enable_internet": k["gpu"],
             "dataset_sources": [], "competition_sources": [COMP], "kernel_sources": fuentes}
 
 
@@ -192,6 +192,13 @@ def estado(nombre):
     return "no existe"
 
 
+REGISTRO = os.path.join(AQUI, "subidos.json")  # versión subida por este script de cada notebook
+
+
+def registro():
+    return json.load(open(REGISTRO, encoding="utf-8")) if os.path.exists(REGISTRO) else {}
+
+
 def subir(nombre):
     """Sube una notebook; si Kaggle la rechaza por el límite de 2 GPU a la vez, reintenta cada 2 minutos."""
     while True:
@@ -199,9 +206,17 @@ def subir(nombre):
         m = re.search(r"[Vv]ersion (\d+) successfully pushed", out)
         if m:
             print(nombre, "-> version", m.group(1), flush=True)
+            reg = registro()
+            reg[nombre] = int(m.group(1))
+            json.dump(reg, open(REGISTRO, "w", encoding="utf-8"), indent=1)
             return int(m.group(1))
         print(nombre, "todavía no se puede subir:", out.strip()[-150:], flush=True)
         time.sleep(120)
+
+
+def ya_subida(nombre):
+    """True si este script ya la subió y en Kaggle está corriendo o terminó (una notebook vieja con el mismo nombre no cuenta)."""
+    return nombre in registro() and estado(nombre) in ("complete", "running", "queued")
 
 
 def subir_preprocesamiento():
@@ -210,9 +225,8 @@ def subir_preprocesamiento():
              "examen-lab-ii-preprocesado-texto-sota", "examen-lab-ii-preprocesado-texto", "examen-lab-ii-preprocesado-clip-l14",
              "examen-lab-ii-preprocesado-dinov2-s"]
     for n in orden:
-        st = estado(n)
-        if st in ("complete", "running", "queued"):
-            print(n, "ya está en Kaggle (" + st + "): no se vuelve a subir", flush=True)
+        if ya_subida(n):
+            print(n, "ya subida (versión", registro()[n], "): no se vuelve a subir", flush=True)
             continue
         subir(n)
     print("los 7 preprocesamientos están subidos; ya no hace falta la PC hasta subir el modelo", flush=True)
@@ -220,11 +234,11 @@ def subir_preprocesamiento():
 
 def subir_modelo():
     falta = {p["nombre"]: estado(p["nombre"]) for p in PREP}
-    falta = {n: s for n, s in falta.items() if s != "complete"}
+    falta = {n: s for n, s in falta.items() if s != "complete" or n not in registro()}
     if falta:
         raise SystemExit(f"todavía no terminaron: {falta}. Volver a correr cuando estén en 'complete'.")
     n = MODELO["nombre"]
-    v = 1 if estado(n) in ("complete", "running", "queued") else subir(n)
+    v = registro()[n] if ya_subida(n) else subir(n)
     while estado(n) in ("running", "queued", "no existe"):
         time.sleep(60)
     if estado(n) != "complete":
