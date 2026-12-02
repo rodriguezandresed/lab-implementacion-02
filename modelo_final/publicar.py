@@ -185,11 +185,14 @@ def kaggle(*args):
 
 
 def estado(nombre):
-    out = kaggle("kernels", "status", f"{USER}/{nombre}").lower()
-    for s in ("complete", "error", "cancel", "running", "queued"):
-        if s in out:
-            return s
-    return "no existe"
+    # solo se lee la línea 'has status "KernelWorkerStatus.X"'; si la notebook no existe, la CLI responde
+    # con un "Client Error" que no es un error de la corrida
+    out = kaggle("kernels", "status", f"{USER}/{nombre}")
+    m = re.search(r'has status "(?:KernelWorkerStatus\.)?([A-Za-z_]+)"', out)
+    if not m:
+        return "no existe"
+    s = m.group(1).lower()
+    return "cancel" if s.startswith("cancel") else s
 
 
 REGISTRO = os.path.join(AQUI, "subidos.json")  # versión subida por este script de cada notebook

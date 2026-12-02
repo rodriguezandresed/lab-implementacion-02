@@ -4,8 +4,9 @@
 set -u
 LOG=modelo_final/subida_modelo.log
 until python -u modelo_final/publicar.py --subir modelo >> "$LOG" 2>&1; do
-    if grep -q "'error'\|'cancel'" "$LOG"; then
-        echo "un preprocesamiento falló: ver $LOG" | tee -a "$LOG"
+    # el último mensaje lista el estado de cada preprocesamiento: si alguno falló en Kaggle, se frena
+    if tail -1 "$LOG" | grep -q "'error'\|'cancel'"; then
+        echo "un preprocesamiento falló en Kaggle: ver $LOG" | tee -a "$LOG"
         exit 1
     fi
     sleep 300
