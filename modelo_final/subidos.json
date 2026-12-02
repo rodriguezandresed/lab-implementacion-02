@@ -1,10 +1,10 @@
 {
  "examen-lab-ii-preprocesado-siglip-so400m": 1,
  "examen-lab-ii-preprocesado-dinov2-l": 1,
- "examen-lab-ii-preprocesado-stats-v2": 1,
+ "examen-lab-ii-preprocesado-stats-v2": 2,
  "examen-lab-ii-preprocesado-texto-sota": 1,
  "examen-lab-ii-preprocesado-texto": 4,
  "examen-lab-ii-preprocesado-clip-l14": 1,
  "examen-lab-ii-preprocesado-dinov2-s": 1,
- "examen-lab-ii-modelo-final": 22
+ "examen-lab-ii-modelo-final": 23
 }
