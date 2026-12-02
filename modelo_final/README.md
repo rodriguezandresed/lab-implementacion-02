@@ -38,6 +38,20 @@ Cada carpeta tiene la notebook y su `kernel-metadata.json` para Kaggle.
 | 1 | `examen-lab-ii-preprocesado-dinov2-s` | DINOv2-Small, foto 1 y promedio de todas las fotos | GPU |
 | 2 | `examen-lab-ii-modelo-final` | El modelo: lee las salidas de los 7 preprocesamientos | CPU, sin internet |
 
+## Cómo correrlo en Kaggle
+
+Las 8 notebooks son públicas en la cuenta `rodriguezandresed`. Para cualquiera de las dos opciones hay que haber aceptado las reglas de la competencia (si no, Kaggle no da acceso a los datos).
+
+**Solo el modelo (alrededor de una hora, CPU, sin internet):**
+1. Abrir [`examen-lab-ii-modelo-final`](https://www.kaggle.com/code/rodriguezandresed/examen-lab-ii-modelo-final) y hacer **Copy & Edit**. La copia mantiene adjuntas como entrada las salidas de los 7 preprocesamientos del equipo, así que no hace falta recalcular nada.
+2. **Save Version → Save & Run All**.
+3. Para enviarla: en la versión terminada, pestaña **Output**, **Submit** con `submission.csv`.
+
+**Todo desde cero (varias horas):**
+1. Hacer **Copy & Edit** y correr cada una de las 7 notebooks `examen-lab-ii-preprocesado-*`. Seis usan GPU e internet (para bajar los modelos desde Hugging Face): necesitan una cuenta verificada con teléfono y gastan unas 3 a 4 horas de la cuota semanal de GPU. `stats-v2` corre en CPU.
+2. En la copia del modelo, panel **Input**, sacar las 7 entradas del equipo y agregar las 7 copias propias. El código busca cada archivo por nombre, así que funciona con cualquier copia.
+3. **Save Version → Save & Run All**.
+
 ## Cómo publicarlo en Kaggle
 
 Desde la raíz del lab, con `~/.kaggle/kaggle.json` configurado:

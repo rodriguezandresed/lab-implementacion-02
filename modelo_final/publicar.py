@@ -112,15 +112,33 @@ SALIDA = {
 }
 
 
+_REQUISITO = "Hay que haber aceptado las reglas de la competencia (si no, Kaggle no da acceso a los datos)."
 CORRER = {
-    True: "En Kaggle: **Copy & Edit** y **Run All**. Necesita GPU (T4) e internet, para bajar los pesos del modelo; los dos ya están activados en esta notebook.",
-    False: "En Kaggle: **Copy & Edit** y **Run All**. Corre en CPU, sin internet, en alrededor de una hora. Las salidas de los 7 preprocesamientos ya están adjuntas como entrada (panel **Input**).",
+    "gpu": f"""1. **Copy & Edit**.
+2. **Save Version → Save & Run All**.
+
+Usa GPU (T4) e internet, para bajar los pesos del modelo desde Hugging Face; los dos ya están activados en la copia. Kaggle solo los habilita en cuentas verificadas con teléfono, y la corrida consume cuota semanal de GPU. {_REQUISITO}""",
+    "cpu": f"""1. **Copy & Edit**.
+2. **Save Version → Save & Run All**.
+
+Corre en CPU y sin internet. {_REQUISITO}""",
+    "modelo": f"""**Solo el modelo (alrededor de una hora, CPU, sin internet):**
+1. **Copy & Edit**. La copia mantiene adjuntas como entrada las salidas de los 7 preprocesamientos del equipo (panel **Input**), así que no hace falta recalcular nada.
+2. **Save Version → Save & Run All**.
+3. Para enviarla: en la versión terminada, pestaña **Output**, **Submit** con `submission.csv`.
+
+**Todo desde cero (varias horas):**
+1. Hacer **Copy & Edit** y correr cada una de las 7 notebooks `examen-lab-ii-preprocesado-*`. Seis usan GPU e internet: necesitan una cuenta verificada con teléfono y gastan unas 3 a 4 horas de la cuota semanal de GPU.
+2. En la copia de esta notebook, panel **Input**, sacar las 7 entradas del equipo y agregar las 7 copias propias. El código busca cada archivo por nombre, así que funciona con cualquier copia.
+3. **Save Version → Save & Run All**.
+
+{_REQUISITO}""",
 }
 
 
 def cabecera(k, entradas):
     lee = f"\n## Lee\n{entradas}\n" if entradas else ""
-    lee += f"\n## Cómo correrla\n{CORRER[k['gpu'] if k is not MODELO else False]}\n"
+    lee += f"\n## Cómo correrla\n{CORRER['modelo' if k is MODELO else 'gpu' if k['gpu'] else 'cpu']}\n"
     return f"""
 # {k["nombre"]}
 
