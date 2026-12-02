@@ -1,0 +1,15 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-preprocesado-clip-l14",
+ "title": "examen-lab-ii-preprocesado-clip-l14",
+ "code_file": "examen-lab-ii-preprocesado-clip-l14.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": []
+}

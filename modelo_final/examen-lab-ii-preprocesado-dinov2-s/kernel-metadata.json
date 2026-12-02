@@ -1,0 +1,15 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-s",
+ "title": "examen-lab-ii-preprocesado-dinov2-s",
+ "code_file": "examen-lab-ii-preprocesado-dinov2-s.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": []
+}

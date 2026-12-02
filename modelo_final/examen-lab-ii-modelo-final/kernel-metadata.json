@@ -1,0 +1,23 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-modelo-final",
+ "title": "examen-lab-ii-modelo-final",
+ "code_file": "examen-lab-ii-modelo-final.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": [
+  "nickel/examen-lab-ii-preprocesado-texto",
+  "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
+  "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-l",
+  "rodriguezandresed/examen-lab-ii-preprocesado-siglip-so400m",
+  "rodriguezandresed/examen-lab-ii-preprocesado-texto-sota",
+  "rodriguezandresed/examen-lab-ii-preprocesado-clip-l14",
+  "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-s"
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "equipo": [
+  "Norberto Chiacchio",
+  "Andres Rodriguez",
+  "Marcos Maceo",
+  "Ulises Catalano"
+ ],
+ "preprocesamientos": [
+  {
+   "nombre": "examen-lab-ii-preprocesado-stats-v2",
+   "codigo": "prep_stats_v2.py",
+   "config": {},
+   "gpu": false,
+   "que": "Calidad de **todas** las fotos (nitidez, brillo, contraste, tamaño, con OpenCV), 29 estadísticas de `Description` (largo, idioma, urgencia, contacto, precio) y los JSON completos de Google Vision (etiquetas, colores, recortes) y Google Natural Language (sentimiento por oración, entidades). Corre en CPU."
+  },
+  {
+   "nombre": "examen-lab-ii-preprocesado-dinov2-l",
+   "codigo": "prep_vision.py",
+   "config": {
+    "modelo": "dinov2-l",
+    "max_fotos": 0
+   },
+   "gpu": true,
+   "que": "Embeddings de **DINOv2-Large** (1024 números por foto) sobre todas las fotos de cada mascota: la foto 1, el promedio normalizado del álbum y estadísticas de qué tan variadas son las fotos."
+  },
+  {
+   "nombre": "examen-lab-ii-preprocesado-siglip-so400m",
+   "codigo": "prep_vision.py",
+   "config": {
+    "modelo": "siglip-so400m",
+    "max_fotos": 8
+   },
+   "gpu": true,
+   "que": "Embeddings de **SigLIP-SO400M** (1152 números por foto, imágenes de 384×384) sobre hasta 8 fotos por mascota, más 12 preguntas visuales de sí/no (tierno, cachorro, en jaula, borrosa, con una persona…) y la similitud entre la foto y la descripción."
+  },
+  {
+   "nombre": "examen-lab-ii-preprocesado-texto-sota",
+   "codigo": "prep_text.py",
+   "config": {},
+   "gpu": true,
+   "que": "Embeddings de texto multilingües: **BGE-M3** sobre `Description` y sobre el perfil completo de la mascota escrito como texto, y **multilingual-e5-large** sobre `Description`. 1024 números cada uno; entienden inglés, malayo y chino sin traducir."
+  },
+  {
+   "nombre": "examen-lab-ii-preprocesado-clip-l14",
+   "codigo": "prep.py",
+   "config": {
+    "modelo": "clip-l14",
+    "solo_primera": false
+   },
+   "gpu": true,
+   "que": "Embeddings de **CLIP ViT-L/14** (768 números por foto): la foto 1 y el promedio normalizado de todas las fotos. Es la imagen que ganó en EXP-040 y que, sumada al motor, dio la mejora de EXP-059."
+  },
+  {
+   "nombre": "examen-lab-ii-preprocesado-dinov2-s",
+   "codigo": "prep.py",
+   "config": {
+    "modelo": "dinov2-s",
+    "solo_primera": false
+   },
+   "gpu": true,
+   "que": "Embeddings de **DINOv2-Small** (384 números por foto): la foto 1 y el promedio normalizado de todas las fotos. Junto con CLIP-L/14 es el aporte del PR #3 (EXP-049)."
+  }
+ ],
+ "modelo": {
+  "nombre": "examen-lab-ii-modelo-final",
+  "codigo": "sota_engine.py",
+  "config": {
+   "exp": "EXP-037 + CLIP-L/14 + DINOv2-S (EXP-059)",
+   "vision_models": [
+    "dinov2-l",
+    "siglip-so400m",
+    "clip-l14",
+    "dinov2-s"
+   ],
+   "text_embs": [
+    "bgem3",
+    "bgem3_full",
+    "e5l"
+   ],
+   "use_tfidf": true,
+   "use_tabular_sota": true,
+   "use_stats_v2": true,
+   "use_meta_sent": true,
+   "use_siglip_zs": true,
+   "use_deberta": [],
+   "models": [
+    "lgbm_rmse",
+    "lgbm_deep",
+    "lgbm_huber",
+    "lgbm_cls",
+    "xgb_rmse",
+    "catboost_rmse"
+   ],
+   "n_svd_img": 24,
+   "n_svd_txt": 12,
+   "n_folds_sub": 5,
+   "seeds": [
+    42,
+    100
+   ],
+   "keep_rescuer_id": false
+  },
+  "gpu": false,
+  "fuentes": [
+   "nickel/examen-lab-ii-preprocesado-texto",
+   "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
+   "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-l",
+   "rodriguezandresed/examen-lab-ii-preprocesado-siglip-so400m",
+   "rodriguezandresed/examen-lab-ii-preprocesado-texto-sota",
+   "rodriguezandresed/examen-lab-ii-preprocesado-clip-l14",
+   "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-s"
+  ],
+  "que": "**El modelo final (EXP-059).** Motor de árboles del PR #2 con la configuración exacta de EXP-052, más las fotos de CLIP-L/14 y DINOv2-S del PR #3. Arma ~400 columnas (tabulares, JSON, emociones, estadísticas, SVD y sondas lineales de cada embedding de imagen y texto, TF-IDF), entrena 6 modelos de árboles × 2 seeds (LightGBM, XGBoost, CatBoost) con `StratifiedGroupKFold(5)` por `RescuerID`, los mezcla y corta en clases 0 a 4 con cortes por cuantiles. **CV 0.5002 ± 0.0222, private 0.49070**, el mejor resultado del proyecto."
+ }
+}
