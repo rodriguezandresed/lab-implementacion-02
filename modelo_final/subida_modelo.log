@@ -1,0 +1,21 @@
+8 notebooks armadas en C:\Users\Andres\Documents\Maestria_de_Datos_Austral\Materias\data-science-master\lab_implementacion_02\modelo_final
+todavía no terminaron: {'examen-lab-ii-preprocesado-texto': 'running'}. Volver a correr cuando estén en 'complete'.
+8 notebooks armadas en C:\Users\Andres\Documents\Maestria_de_Datos_Austral\Materias\data-science-master\lab_implementacion_02\modelo_final
+examen-lab-ii-modelo-final -> version 22
+EXP-059 | best=blend_eq | QWK 5-fold SGKF: 0.5012 +/- 0.0222
+folds: [np.float64(0.50501), np.float64(0.50392), np.float64(0.52964), np.float64(0.50028), np.float64(0.46738)]
+opt_rounder_nm: 0.5005
+weights: {'lgbm_rmse': 0.0029, 'lgbm_deep': 0.1955, 'lgbm_huber': 0.0, 'lgbm_cls': 0.4518, 'xgb_rmse': 0.072, 'catboost_rmse': 0.2778}
+class_dist: {0: 109, 1: 818, 2: 1070, 3: 863, 4: 1112}
+elapsed: 4058.3s
+  lgbm_rmse      : RMSE=1.0080 QWK=0.4944 +/- 0.0225
+  lgbm_deep      : RMSE=1.0066 QWK=0.4994 +/- 0.0198
+  lgbm_huber     : RMSE=1.0095 QWK=0.4928 +/- 0.0188
+  lgbm_cls       : RMSE=1.0068 QWK=0.4948 +/- 0.0184
+  xgb_rmse       : RMSE=1.0086 QWK=0.4949 +/- 0.0209
+  catboost_rmse  : RMSE=1.0084 QWK=0.4942 +/- 0.0213
+  blend_opt      : RMSE=1.0043 QWK=0.4996 +/- 0.0200
+  blend_rank     : RMSE=nan QWK=0.4998 +/- 0.0197
+  blend_eq       : RMSE=1.0050 QWK=0.5012 +/- 0.0222
+
+submit: 
