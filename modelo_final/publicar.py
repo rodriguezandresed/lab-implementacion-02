@@ -243,6 +243,9 @@ def subir_modelo():
     if falta:
         raise SystemExit(f"todavía no terminaron: {falta}. Volver a correr cuando estén en 'complete'.")
     n = MODELO["nombre"]
+    # si la versión registrada falló, no se vuelve a subir sola: hay que corregir y borrarla de subidos.json
+    if n in registro() and estado(n) in ("error", "cancel"):
+        raise SystemExit(f"{n} terminó en {estado(n)} (versión {registro()[n]}): https://www.kaggle.com/code/{USER}/{n}")
     v = registro()[n] if ya_subida(n) else subir(n)
     while estado(n) in ("running", "queued", "no existe"):
         time.sleep(60)

@@ -7,7 +7,7 @@
 #
 # Igual que el original: descripción vacía -> el texto "empty"; se corta a 512 tokens.
 # Única diferencia: top_k=None en lugar de return_all_scores=True (las versiones nuevas de transformers ya no
-# aceptan ese argumento); devuelve lo mismo. Comprobado en EXP-036: reproduce la salida de la cátedra (máx. |dif| 1.2e-06).
+# aceptan ese argumento); devuelve lo mismo, con las columnas reordenadas al orden del modelo. Comprobado en EXP-036: reproduce la salida de la cátedra (máx. |dif| 1.2e-06).
 import glob, os
 import pandas as pd
 from transformers import pipeline
@@ -40,7 +40,10 @@ clasificador = pipeline("text-classification", model=MODELO, top_k=None, device=
 def emociones(df):
     textos = df["Description"].fillna("empty").astype(str).tolist()
     res = clasificador(textos, max_length=512, truncation=True)
-    return pd.DataFrame([{r["label"]: r["score"] for r in fila} for fila in res], index=df.index)
+    # top_k=None ordena las etiquetas por puntaje; se vuelven a poner en el orden fijo del modelo (anger, ..., surprise),
+    # como devolvía return_all_scores. Si no, train y test pueden quedar con las columnas en distinto orden
+    orden = [clasificador.model.config.id2label[i] for i in range(len(clasificador.model.config.id2label))]
+    return pd.DataFrame([{r["label"]: r["score"] for r in fila} for fila in res], index=df.index)[orden]
 
 
 emo_train, emo_test = emociones(train), emociones(test)
