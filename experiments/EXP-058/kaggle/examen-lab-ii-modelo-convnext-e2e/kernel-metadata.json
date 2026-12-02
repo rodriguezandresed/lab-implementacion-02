@@ -1,0 +1,15 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-modelo-convnext-e2e",
+ "title": "examen-lab-ii-modelo-convnext-e2e",
+ "code_file": "examen-lab-ii-modelo-convnext-e2e.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": []
+}

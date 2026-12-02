@@ -1,0 +1,15 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
+ "title": "examen-lab-ii-preprocesado-stats-v2",
+ "code_file": "examen-lab-ii-preprocesado-stats-v2.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": []
+}

@@ -1,0 +1,26 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-modelo-final",
+ "title": "examen-lab-ii-modelo-final",
+ "code_file": "examen-lab-ii-modelo-final.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": [
+  "rodriguezandresed/examen-lab-ii-modelo-exp056-gbdt-giant",
+  "rodriguezandresed/examen-lab-ii-modelo-exp054-gbdt-deberta",
+  "rodriguezandresed/examen-lab-ii-modelo-exp053-gbdt-ordinal",
+  "rodriguezandresed/examen-lab-ii-modelo-exp052-gbdt",
+  "rodriguezandresed/examen-lab-ii-modelo-exp055-gbdt-knn",
+  "rodriguezandresed/examen-lab-ii-modelo-red-resnet",
+  "rodriguezandresed/examen-lab-ii-modelo-red-multimodal-giant",
+  "rodriguezandresed/examen-lab-ii-modelo-red-multimodal",
+  "rodriguezandresed/examen-lab-ii-modelo-convnext-e2e",
+  "rodriguezandresed/examen-lab-ii-modelo-deberta-e2e"
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "rodriguezandresed/examen-lab-ii-modelo-red-multimodal-giant",
+ "title": "examen-lab-ii-modelo-red-multimodal-giant",
+ "code_file": "examen-lab-ii-modelo-red-multimodal-giant.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "petfinder-adoption-prediction"
+ ],
+ "kernel_sources": [
+  "nickel/examen-lab-ii-preprocesado-texto",
+  "rodriguezandresed/examen-lab-ii-preprocesado-stats-v2",
+  "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-g",
+  "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-l",
+  "rodriguezandresed/examen-lab-ii-preprocesado-siglip-so400m",
+  "rodriguezandresed/examen-lab-ii-preprocesado-convnext-l",
+  "rodriguezandresed/examen-lab-ii-preprocesado-texto-sota"
+ ]
+}
