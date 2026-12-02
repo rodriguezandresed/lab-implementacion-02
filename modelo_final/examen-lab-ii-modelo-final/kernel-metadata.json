@@ -19,5 +19,6 @@
   "rodriguezandresed/examen-lab-ii-preprocesado-texto-sota",
   "rodriguezandresed/examen-lab-ii-preprocesado-clip-l14",
   "rodriguezandresed/examen-lab-ii-preprocesado-dinov2-s"
- ]
+ ],
+ "docker_image_pinning_type": "latest"
 }

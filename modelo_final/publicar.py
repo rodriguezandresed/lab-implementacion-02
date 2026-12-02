@@ -158,7 +158,9 @@ def notebook(k, entradas=""):
 def meta(k, fuentes):
     return {"id": f"{USER}/{k['nombre']}", "title": k["nombre"], "code_file": f"{k['nombre']}.ipynb", "language": "python",
             "kernel_type": "notebook", "is_private": False, "enable_gpu": k["gpu"], "enable_internet": k["gpu"],
-            "dataset_sources": [], "competition_sources": [COMP], "kernel_sources": fuentes}
+            "dataset_sources": [], "competition_sources": [COMP], "kernel_sources": fuentes,
+            # imagen actual de Kaggle: la notebook vieja con este nombre quedó fijada a una de Python 3.7 sin acceso a Hugging Face
+            "docker_image_pinning_type": "latest"}
 
 
 def guardar(k, nb, m):
